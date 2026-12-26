@@ -42,10 +42,10 @@ export function withoutRaffle(s: Split): Split {
 export type Spot = { id: string; rank: number | null }
 export type Win = { id: string; place: number; tied: boolean; amount: number }
 
-/** Who gets what on these standings. Bots can't win, so the next player moves up. Tied players add up the places
+/** Who gets what on these standings. Buster can't win, so the next player moves up. Tied players add up the places
     they cover and split that evenly. While everyone is level (before the first bet settles) nobody holds a place. */
-export function winners(spots: Spot[], bots: Set<string>, a: Split): Win[] {
-  const real = spots.filter((s): s is { id: string; rank: number } => s.rank != null && !bots.has(s.id)).sort((x, y) => x.rank - y.rank)
+export function winners(spots: Spot[], buster: string | undefined, a: Split): Win[] {
+  const real = spots.filter((s): s is { id: string; rank: number } => s.rank != null && s.id !== buster).sort((x, y) => x.rank - y.rank)
   if (real.length > 1 && real[0].rank === real[real.length - 1].rank) return []
   const out: Win[] = []
   for (let i = 0; i < real.length && i < PLACES.length;) {
@@ -71,10 +71,10 @@ export function usePayouts(version: number) {
   return p
 }
 
-const botIds = (players: Player[]) => new Set(players.filter((p) => p.is_bot).map((p) => p.id))
+// Only Buster is left out. The other bots play for the money like anyone, so a test round shows the real thing.
 const enteredIn = (rows: Standing[], players: Player[]) => {
-  const bots = botIds(players), b = rows.find((r) => r.player_id === busterOf(players)?.id)
-  return rows.filter((r) => !bots.has(r.player_id) && beatsBuster(r, b))
+  const b = rows.find((r) => r.player_id === busterOf(players)?.id)
+  return rows.filter((r) => beatsBuster(r, b))
 }
 /** The split that counts: at the end, a raffle nobody is in goes to the paid places. */
 const liveSplit = (p: Payouts, entered: number) => (p.over && !entered && p.split!.raffle > 0 ? withoutRaffle(p.split!) : p.split!)
@@ -97,10 +97,10 @@ export function CashTags({ payouts, rows, players, children }: { payouts: Payout
 export function CashAt({ spots, children }: { spots: Spot[]; children: ReactNode }) {
   const { payouts, rows, players } = useContext(CashSrc)
   if (!payouts?.split) return <>{children}</>
-  const bots = botIds(players), a = amounts(payouts.pot, liveSplit(payouts, enteredIn(rows, players).length))
-  const wins = winners(spots, bots, a)
+  const b = busterOf(players)?.id, a = amounts(payouts.pot, liveSplit(payouts, enteredIn(rows, players).length))
+  const wins = winners(spots, b, a)
   const last = Math.max(0, ...wins.map((w) => spots.find((s) => s.id === w.id)!.rank!))
-  const b = busterOf(players)?.id, br = spots.find((s) => s.id === b)?.rank
+  const br = spots.find((s) => s.id === b)?.rank
   const value: Cash = {
     won: payouts.over, wins: new Map(wins.map((w) => [w.id, w])),
     raffle: payouts.raffle_winner ? { id: payouts.raffle_winner, amount: a.raffle } : null,
@@ -137,7 +137,7 @@ export function PayoutRules({ data }: { data: PoolData }) {
   const done = p.over && rows.length > 0
   const entered = done ? enteredIn(rows, data.players).length : 0
   const s = done ? liveSplit(p, entered) : p.split, a = amounts(p.pot, s)
-  const wins = done ? winners(settledSpots(rows), botIds(data.players), a) : []
+  const wins = done ? winners(settledSpots(rows), busterOf(data.players)?.id, a) : []
   const name = (id: string) => data.players.find((x) => x.id === id)?.display_name ?? '?'
   return (
     <div className="card rl-sec po-rules">
@@ -190,7 +190,7 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
   const split = Object.fromEntries(KEYS.map(([k]) => [k, Number(txt[k]) || 0])) as Split
   const total = round2(KEYS.reduce((t, [k]) => t + split[k], 0)), left = round2(100 - total)
   const ok = left === 0, changed = !saved || KEYS.some(([k]) => Number(saved[k]) !== split[k])
-  const owe = data.players.filter((x) => !x.is_bot && !x.paid).length + unpaidInvites
+  const owe = data.players.filter((x) => x.bot_kind !== 'buster' && !x.paid).length + unpaidInvites
   const a = amounts(p.pot, split)
 
   async function save() {
@@ -250,7 +250,7 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
 function Finish({ p, rows, players, act }: { p: Payouts; rows: Standing[]; players: Player[]; act: Act }) {
   const entered = enteredIn(rows, players)
   const a = amounts(p.pot, liveSplit(p, entered.length))
-  const wins = winners(settledSpots(rows), botIds(players), a)
+  const wins = winners(settledSpots(rows), busterOf(players)?.id, a)
   const name = (id: string) => rows.find((r) => r.player_id === id)?.display_name ?? '?'
   const drawn = p.raffle_winner, sent = p.sent ?? []
   const raffle = a.raffle > 0, ready = p.locked && (!raffle || Boolean(drawn))

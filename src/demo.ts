@@ -144,7 +144,7 @@ function moveLines(old: Row, gm: Row) {
 // Payouts, like get_payouts and friends in the database.
 const payouts: Row = { split: { first: 65, second: 15, third: 10, fourth: 5, raffle: 5 }, locked_pot: null, locked_paid: null, raffle_winner: null, raffle_at: null, raffle_by_hand: false, sent: [] }
 const poolOver = () => { const last = db.games.filter((x) => x.round_id === 4); return last.length > 0 && last.every((x) => x.status === 'final') }
-const paidCount = () => db.players.filter((p) => p.paid && !p.is_bot).length + db.invites.filter((i) => i.paid && !i.player_id).length
+const paidCount = () => db.players.filter((p) => p.paid && p.bot_kind !== 'buster').length + db.invites.filter((i) => i.paid && !i.player_id).length
 
 const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
   real_name(a) {

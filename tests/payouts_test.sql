@@ -69,3 +69,14 @@ update players set disqualified = true where display_name in ('Al', 'Bo', 'Kev',
 set role authenticated;
 select lock_payouts(true);
 select pg_temp.fails('nobody beat Buster', 'select draw_raffle()');
+-- The other bots count like any player: in the pot when marked paid, and in the raffle when they beat Buster.
+select lock_payouts(false);
+reset role;
+insert into invites (email, display_name) values ('bot-al@bots.invalid', 'Alfred');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000f', 'bot-al@bots.invalid');
+update players set is_bot = true, paid = true where display_name = 'Alfred';
+insert into adjustments (player_id, amount, reason) values ('00000000-0000-0000-0000-00000000000f', 75, 't');
+set role authenticated;
+select pg_temp.eq('a paid bot adds to the pot', get_payouts() ->> 'pot', '200');
+select lock_payouts(true);
+select pg_temp.eq('a bot that beat Buster wins the raffle', draw_raffle(), '00000000-0000-0000-0000-00000000000f'::uuid);

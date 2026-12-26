@@ -1,6 +1,7 @@
 -- Payouts (Ty, 2026-12-26). Kevin sets what share of the money collected goes to 1st-4th and to the Beat Buster raffle.
 -- Everyone who beats Buster is entered in the raffle; one name is drawn. Everything is written through the functions
--- below, so the rules (100% total, one draw, nothing changes once locked) hold whatever the app does.
+-- below. Buster is the only one left out: the other bots count like any player, so a test round shows the real thing.
+-- The rules (100% total, one draw, nothing changes once locked) hold whatever the app does.
 
 -- People can pay before they first sign in, when there's only an invite to tick.
 alter table public.invites add column paid boolean not null default false;
@@ -44,10 +45,10 @@ create function public.raffle_entrants() returns setof uuid
 language plpgsql stable security definer set search_path = public as $$
 begin
   return query
-    with s as (select g.*, p.is_bot, p.bot_kind from get_standings() g join players p on p.id = g.player_id),
+    with s as (select g.*, p.bot_kind from get_standings() g join players p on p.id = g.player_id),
          b as (select * from s where s.bot_kind = 'buster' limit 1)
     select s.player_id from s, b
-     where not coalesce(s.is_bot, false) and not s.disqualified
+     where s.player_id <> b.player_id and not s.disqualified
        and (s.bankroll > b.bankroll
             or (b.bankroll <= 0 and (s.bankroll > 0 or (b.rank is not null and s.rank <= b.rank))));
 end $$;
@@ -62,7 +63,7 @@ begin
   select * into p from payouts;
   if p.id is null and not admin then return null; end if;
   select entry_fee into fee from pool_settings;
-  select (select count(*) from players where paid and not coalesce(is_bot, false))
+  select (select count(*) from players where paid and bot_kind is distinct from 'buster')
        + (select count(*) from invites where paid and player_id is null and email not like '%@bots.invalid') into n;
   return jsonb_build_object(
     'split', case when p.id is not null then jsonb_build_object('first', p.first, 'second', p.second, 'third', p.third, 'fourth', p.fourth, 'raffle', p.raffle) end,
