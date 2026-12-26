@@ -92,7 +92,7 @@ function BusterRules({ id, bank, n, onClose }: { id: string; bank: number; n: nu
   return (
     <Sheet title="Beat Buster and be entered for a prize!" onClose={onClose}>
       <div className="bb-rules">
-        <p><b>Buster</b> is the house bot. He plays by the same rules as everyone: same $200 start, same round minimums and penalties, no hedging, and bets lock at the scheduled kickoff time.</p>
+        <p><b>Buster</b> is the house bot. He plays by the same rules as everyone: same $200 start, same round minimums and penalties, no hedging, and bets lock at the scheduled kickoff.</p>
         <p>He plays to win. Right before each game he looks at the standings and at the bets everyone can already see on games that have kicked off, then decides how much to risk and which side to take. Like you, he can't see anyone's bet on a game that hasn't started.</p>
         <h3>How to beat him</h3>
         <ul>

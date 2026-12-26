@@ -33,3 +33,4 @@
 .rl-table td { padding: 7px 6px; border-bottom: 1px dashed rgba(255, 255, 255, .12) }
 .rl-table .num, .rl-table th:not(:first-child) { text-align: right }
 .rl-pen { color: #ff6b76; font-weight: 700 }
+.rl-more { margin: 6px 0 0; }

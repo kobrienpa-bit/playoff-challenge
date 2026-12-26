@@ -30,7 +30,9 @@ export default function Rules({ data }: { data: PoolData; me: Player }) {
           <li><b className="rl-k">What to bet</b> Bet on the <b>point spreads</b> and <b>over/unders</b> Kevin posts for each game.</li>
           <li><b className="rl-k">Payouts</b> Every bet pays <b>even money</b>. If you win, you get your bet back plus the same amount again. If you lose, you lose what you bet. A <b>push</b> gives your money back.</li>
           <li><b className="rl-k">Amount</b> You can bet any amount up to what you have available. There's no other maximum.</li>
-          <li><b className="rl-k">Lock time</b> Betting on a game locks at its <b>scheduled kickoff time</b>. If the game is delayed or moved before then, the lock moves with it. Until it locks, you can change or cancel a bet on My bets.</li>
+          <li><b className="rl-k">Lock time</b> Betting on a game locks at its <b>scheduled kickoff</b>. The computers run the clock, and if the league moves a game, the lock moves with it. Until then, you can change or cancel a bet on My bets.
+            <p className="rl-more">Waited until the last second and your bet didn't go through? Don't complain to KOB. Take it up with Chet in Table Talk, and good luck with that. Free advice: <b>don't wait until the last second.</b></p>
+          </li>
           <li><b className="rl-k">Lines</b> In rare cases, Kevin may need to move a line after it's posted. If that happens, Kevin will make an announcement and all bets already placed on that line will be <b>cancelled</b>. If you still want to bet on it, you'll need to place a new bet at the new line.</li>
           <li><b className="rl-k">Repeat bets</b> Betting the same side at the same line again adds to the bet you already have.</li>
           <li><b className="rl-k">Sealed bets</b> Bets are sealed until kickoff. Nobody sees what anyone else bet on a game until it starts. After that, everyone can see them.</li>
