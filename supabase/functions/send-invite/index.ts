@@ -40,11 +40,46 @@ function html(name: string, email: string, from: string) {
 </td></tr></table></td></tr></table></body></html>`
 }
 
+/** The role in the caller's token. The gateway has already checked the signature (verify_jwt is on). */
+function jwtRole(auth: string) {
+  try {
+    const part = auth.replace(/^Bearer /, '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(part)).role
+  } catch {
+    return null
+  }
+}
+
+async function send(to: string[], name: string, signInEmail: string, subject: string) {
+  const key = Deno.env.get('RESEND_API_KEY')
+  if (!key) return json({ error: 'Invite emails are not set up yet.' }, 500)
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: FROM,
+      to,
+      ...(REPLY_TO.length ? { reply_to: REPLY_TO } : {}),
+      subject,
+      html: html(name, signInEmail, 'Kevin'), // Ty: the email always says Kevin added you
+      text: `Hey ${name}, you're in KOB's Playoff Challenge. Open ${APP_URL} and sign in with ${signInEmail}. We'll email you a sign-in link, no password needed.\n\nAdd it to your home screen (do this before you sign in, then sign in from the new icon):\n- iPhone: open the link in Safari, tap Share, then Add to Home Screen.\n- Android: open the link in Chrome, tap Add to home screen when the app offers it, or Chrome's menu > Add to Home screen.`,
+    }),
+  })
+  if (!r.ok) return json({ error: `The email didn't send (${r.status}).` }, 502)
+  return json({ ok: true })
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
     const auth = req.headers.get('Authorization') ?? ''
     const url = Deno.env.get('SUPABASE_URL')!
+    const { email, test } = await req.json().catch(() => ({}))
+    // Test from the Supabase dashboard (service role only): sends a sample invite to the REPLY_TO addresses, nobody else.
+    if (test === true && jwtRole(auth) === 'service_role') {
+      if (!REPLY_TO.length) return json({ error: 'REPLY_TO is not set.' }, 500)
+      return await send(REPLY_TO, 'there', 'you@example.com', "Test: KOB's Playoff Challenge invite")
+    }
     const asUser = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
     const { data: u } = await asUser.auth.getUser()
     if (!u?.user) return json({ error: 'Sign in first.' }, 401)
@@ -53,27 +88,11 @@ Deno.serve(async (req) => {
     const { data: me } = await admin.from('players').select('display_name,is_admin').eq('id', u.user.id).maybeSingle()
     if (!me?.is_admin) return json({ error: 'Only a commissioner can send invites.' }, 403)
 
-    const { email } = await req.json().catch(() => ({}))
     const addr = String(email ?? '').trim().toLowerCase()
     const { data: inv } = await admin.from('invites').select('email,display_name').eq('email', addr).maybeSingle()
     if (!inv) return json({ error: 'That email is not on the invite list.' }, 404)
 
-    const key = Deno.env.get('RESEND_API_KEY')
-    if (!key) return json({ error: 'Invite emails are not set up yet.' }, 500)
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: FROM,
-        to: [inv.email],
-        ...(REPLY_TO.length ? { reply_to: REPLY_TO } : {}),
-        subject: "You're in: KOB's Playoff Challenge",
-        html: html(inv.display_name, inv.email, 'Kevin'), // Ty: the email always says Kevin added you
-        text: `Hey ${inv.display_name}, you're in KOB's Playoff Challenge. Open ${APP_URL} and sign in with ${inv.email}. We'll email you a sign-in link, no password needed.\n\nAdd it to your home screen (do this before you sign in, then sign in from the new icon):\n- iPhone: open the link in Safari, tap Share, then Add to Home Screen.\n- Android: open the link in Chrome, tap Add to home screen when the app offers it, or Chrome's menu > Add to Home screen.`,
-      }),
-    })
-    if (!r.ok) return json({ error: `The email didn't send (${r.status}).` }, 502)
-    return json({ ok: true })
+    return await send([inv.email], inv.display_name, inv.email, "You're in: KOB's Playoff Challenge")
   } catch (e) {
     return json({ error: String(e) }, 500)
   }
