@@ -1,10 +1,12 @@
 // Emails an invited player a link to the app. Only a commissioner can call it, and only for an email
 // that is already on the invite list. Sends through Resend with the RESEND_API_KEY secret.
+// Replies go to the addresses in the REPLY_TO secret (comma separated).
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const APP_URL = 'https://playoff-challenge-tau.vercel.app'
-const FROM = "KOB's Playoff Challenge <playoffs@golf.rostlabs.com>"
+const APP_URL = 'https://pool.rostlabs.com'
+const FROM = "KOB's Playoff Challenge <playoffs@pool.rostlabs.com>"
+const REPLY_TO = (Deno.env.get('REPLY_TO') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -64,6 +66,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         from: FROM,
         to: [inv.email],
+        ...(REPLY_TO.length ? { reply_to: REPLY_TO } : {}),
         subject: "You're in: KOB's Playoff Challenge",
         html: html(inv.display_name, inv.email, 'Kevin'), // Ty: the email always says Kevin added you
         text: `Hey ${inv.display_name}, you're in KOB's Playoff Challenge. Open ${APP_URL} and sign in with ${inv.email}. We'll email you a sign-in link, no password needed.\n\nAdd it to your home screen (do this before you sign in, then sign in from the new icon):\n- iPhone: open the link in Safari, tap Share, then Add to Home Screen.\n- Android: open the link in Chrome, tap Add to home screen when the app offers it, or Chrome's menu > Add to Home screen.`,
