@@ -1,0 +1,14 @@
+/* First name, last name and moniker (names.tsx). */
+.moniker-set { margin: .75rem 0; }
+.moniker-set h3 { margin: 0 0 .4rem; }
+.moniker-set form { display: flex; gap: .5rem; margin: .6rem 0 .3rem; }
+.moniker-set input { flex: 1; min-width: 0; }
+.moniker-set p { margin: .3rem 0 0; }
+.nm-real { display: block; }
+.nm-edit { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .2rem 0 .4rem; }
+.nm-edit label { display: grid; gap: .2rem; font-size: .85rem; min-width: 0; }
+.nm-edit input { width: 100%; min-width: 0; box-sizing: border-box; }
+.nm-edit .wide { grid-column: 1 / -1; }
+.invite-form { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.invite-form input:not([type='checkbox']) { width: 100%; min-width: 0; box-sizing: border-box; }
+.invite-form .wide { grid-column: 1 / -1; }

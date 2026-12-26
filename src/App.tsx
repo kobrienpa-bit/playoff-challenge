@@ -141,6 +141,10 @@ function Signed({ session }: { session: Session }) {
   }, [session.user.id])
   useEffect(() => { if (me) data.reload() }, [me?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A new moniker shows in the header as soon as the player list has it.
+  const shownName = data.players.find((p) => p.id === me?.id)?.display_name
+  useEffect(() => { if (shownName) setMe((m) => (m && m.display_name !== shownName ? { ...m, display_name: shownName } : m)) }, [shownName])
+
   const signOut = () => supabase.auth.signOut()
 
   if (me === undefined) return <div className="center muted">Loading…</div>

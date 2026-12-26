@@ -1442,3 +1442,165 @@ end $$;
 
 revoke all on function public.chet_admin_game(bigint, int, text, numeric, numeric) from public, anon, authenticated;
 grant execute on function public.chet_admin_game(bigint, int, text, numeric, numeric) to service_role;
+
+-- ============================================================
+-- First name, last name and moniker (2026-12-26)
+--
+-- players.display_name stays the one name everybody sees, everywhere: standings, Table Talk, Chet, Buster,
+-- recaps and alerts. It is the moniker when there is one, else "First Last".
+-- Real names live in player_names, which only commissioners and the player can read. Every player's app
+-- downloads the players table, so real names must never go there (Ty's rule: others see just the moniker).
+-- ============================================================
+
+create table public.player_names (
+  player_id  uuid primary key references public.players on delete cascade,
+  first_name text,
+  last_name  text,
+  moniker    text
+);
+alter table public.player_names enable row level security;
+create policy "own name or commissioner" on public.player_names for select to authenticated
+  using (player_id = auth.uid() or public.is_admin());
+create policy "admin manages names" on public.player_names for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+revoke all on public.player_names from anon, authenticated;
+grant select, insert, update, delete on public.player_names to authenticated;
+
+-- player_id is filled in once the invited person has signed in.
+alter table public.invites
+  add column first_name text,
+  add column last_name  text,
+  add column moniker    text,
+  add column player_id  uuid references public.players on delete set null;
+
+-- Trims, squeezes spaces, and turns blank into null.
+create or replace function public.clean_name(p text) returns text
+language sql immutable set search_path = public as $$
+  select nullif(btrim(regexp_replace(p, '\s+', ' ', 'g')), '');
+$$;
+
+create or replace function public.shown_name(p_first text, p_last text, p_moniker text) returns text
+language sql immutable set search_path = public as $$
+  select coalesce(p_moniker, nullif(concat_ws(' ', p_first, p_last), ''));
+$$;
+
+-- Raises when a moniker can't be used. p_player / p_email are whose it is, so they don't clash with themselves.
+create or replace function public.check_moniker(p_moniker text, p_player uuid, p_email text) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if length(p_moniker) < 2 or length(p_moniker) > 20 then raise exception 'A moniker has to be 2 to 20 characters.'; end if;
+  if p_moniker ~ '[[:cntrl:]@<>{}]' then raise exception 'A moniker can''t use @, <, >, { or }.'; end if;
+  if lower(p_moniker) in ('chet', 'buster') then raise exception '% is taken by the house. Pick another moniker.', p_moniker; end if;
+  if exists (select 1 from players where lower(display_name) = lower(p_moniker) and id is distinct from p_player)
+     or exists (select 1 from invites where lower(display_name) = lower(p_moniker) and player_id is null
+                 and email is distinct from p_email) then
+    raise exception 'Someone in the pool already goes by %. Pick another moniker.', p_moniker;
+  end if;
+end $$;
+
+create or replace function public.invite_names() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.first_name := clean_name(new.first_name); new.last_name := clean_name(new.last_name); new.moniker := clean_name(new.moniker);
+  if new.moniker is not null and (tg_op = 'INSERT' or new.moniker is distinct from old.moniker) then
+    perform check_moniker(new.moniker, new.player_id, new.email);
+  end if;
+  new.display_name := coalesce(shown_name(new.first_name, new.last_name, new.moniker), new.display_name);
+  return new;
+end $$;
+create trigger invite_names before insert or update of first_name, last_name, moniker, display_name on public.invites
+  for each row execute function public.invite_names();
+
+create or replace function public.player_names_clean() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.first_name := clean_name(new.first_name); new.last_name := clean_name(new.last_name); new.moniker := clean_name(new.moniker);
+  if shown_name(new.first_name, new.last_name, new.moniker) is null then
+    raise exception 'Enter a name or a moniker.';
+  end if;
+  -- Only check changes people make themselves. Inside another trigger someone is joining the pool (link_invite):
+  -- the invite was already checked, and a sign-in must never fail over a moniker.
+  if auth.uid() is not null and pg_trigger_depth() = 1 and new.moniker is not null and (tg_op = 'INSERT' or new.moniker is distinct from old.moniker) then
+    perform check_moniker(new.moniker, new.player_id, null);
+  end if;
+  return new;
+end $$;
+create trigger player_names_clean before insert or update on public.player_names
+  for each row execute function public.player_names_clean();
+
+create or replace function public.player_names_show() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update players set display_name = shown_name(new.first_name, new.last_name, new.moniker) where id = new.player_id;
+  return new;
+end $$;
+create trigger player_names_show after insert or update on public.player_names
+  for each row execute function public.player_names_show();
+
+-- Gives a new player record its names and ties the invite to it. Bots have only a display_name.
+create or replace function public.link_invite(p_email text, p_player uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare inv invites;
+begin
+  update invites set player_id = p_player where email = p_email returning * into inv;
+  if inv.email is null or inv.email like '%@bots.invalid' then return; end if;
+  insert into player_names (player_id, first_name, last_name, moniker)
+  values (p_player, inv.first_name, inv.last_name,
+          coalesce(inv.moniker, case when shown_name(inv.first_name, inv.last_name, null) is null then inv.display_name end))
+  on conflict (player_id) do nothing;
+end $$;
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare inv invites;
+begin
+  select * into inv from invites where email = lower(new.email);
+  if found then
+    insert into players (id, display_name, is_admin)
+    values (new.id, inv.display_name, inv.is_admin)
+    on conflict (id) do nothing;
+    perform link_invite(inv.email, new.id);
+  end if;
+  return new;
+end $$;
+
+create or replace function public.handle_new_invite() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare uid uuid;
+begin
+  select u.id into uid from auth.users u where lower(u.email) = new.email limit 1;
+  if uid is not null then
+    insert into players (id, display_name, is_admin) values (uid, new.display_name, new.is_admin)
+    on conflict (id) do nothing;
+    perform link_invite(new.email, uid);
+  end if;
+  return new;
+end $$;
+
+-- A player sets or clears their own moniker. Returns the name everyone now sees.
+create or replace function public.set_moniker(p_moniker text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); m text := clean_name(p_moniker); n player_names; shown text;
+begin
+  if not exists (select 1 from players where id = me) then raise exception 'You are not in the pool yet.'; end if;
+  select * into n from player_names where player_id = me;
+  if m is null and shown_name(n.first_name, n.last_name, null) is null then
+    raise exception 'Kevin hasn''t entered your real name yet, so keep a moniker for now.';
+  end if;
+  update player_names set moniker = m where player_id = me;
+  if not found then insert into player_names (player_id, moniker) values (me, m); end if;
+  select display_name into shown from players where id = me;
+  return shown;
+end $$;
+
+revoke all on function public.clean_name(text), public.shown_name(text, text, text), public.check_moniker(text, uuid, text),
+  public.invite_names(), public.player_names_clean(), public.player_names_show(), public.link_invite(text, uuid),
+  public.handle_new_user(), public.handle_new_invite(), public.set_moniker(text) from public, anon, authenticated;
+grant execute on function public.set_moniker(text) to authenticated;
+
+-- People already in the pool keep the name everyone knows them by, as their moniker. Commissioners fill in real names.
+update public.invites i set player_id = p.id
+  from auth.users u join public.players p on p.id = u.id where lower(u.email) = i.email;
+insert into public.player_names (player_id, moniker)
+  select p.id, p.display_name from public.players p join auth.users u on u.id = p.id
+   where coalesce(u.email, '') not like '%@bots.invalid';

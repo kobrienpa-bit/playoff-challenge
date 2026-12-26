@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertsSettings } from '../alerts'
+import { MonikerSettings } from '../names'
 import { supabase } from '../supabase'
 import type { PoolData } from '../data'
 import type { Adjustment, Bet, Player, Standing } from '../types'
@@ -78,6 +79,7 @@ export default function MyBets({ data, me, onSignOut }: { data: PoolData; me: Pl
           </ul>
         </section>
       )}
+      <MonikerSettings me={me} onSaved={data.reload} />
       <AlertsSettings playerId={me.id} />
       <div className="signout-row">
         <span className="muted small">Signed in as {me.display_name}</span>

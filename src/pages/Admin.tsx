@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { errText, supabase } from '../supabase'
 import { ask, choose } from '../confirm'
 import type { PoolData } from '../data'
@@ -10,6 +10,7 @@ import { KickoffPicker } from '../kickoff'
 import type { Adjustment, Bet, BetType, Game, GameStatus, Pick, Player } from '../types'
 import { betLabel, betStatus, effectiveStatus, hasStarted, kickoffText, line, matchup, money, signedMoney } from '../format'
 import { AiCosts } from '../aiCost'
+import { fullName, MONIKER_MAX, NameEditor, useRealNames, type PlayerName } from '../names'
 
 type Heat = 'mild' | 'salty' | 'savage' | 'nofilter'
 /** A player's Chet cap ('' = the pool's heat dial). */
@@ -23,7 +24,9 @@ type Section = 'games' | 'enter' | 'bets' | 'players' | 'rounds' | 'news'
 const SECTIONS: Section[] = ['games', 'news', 'enter', 'bets', 'players', 'rounds']
 
 /** The admin area. Which section is showing lives in the page address, so Back returns to the last section. */
-export default function Admin({ data, sub, onSection, chatAdmin }: { data: PoolData; sub?: string; onSection: (s: Section) => void; chatAdmin?: ReactNode }) {
+export default function Admin({ data: pool, sub, onSection, chatAdmin }: { data: PoolData; sub?: string; onSection: (s: Section) => void; chatAdmin?: ReactNode }) {
+  // Commissioners see real names next to monikers everywhere in Admin.
+  const { names, named: data } = useRealNames(pool)
   // 'ai' was its own tab for a few minutes; old links land on the section it moved to.
   const section: Section = sub === 'ai' ? 'news' : SECTIONS.includes(sub as Section) ? (sub as Section) : 'games'
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -62,7 +65,7 @@ export default function Admin({ data, sub, onSection, chatAdmin }: { data: PoolD
       {section === 'games' && <Games {...props} />}
       {section === 'enter' && <EnterBet {...props} />}
       {section === 'bets' && <AllBets {...props} />}
-      {section === 'players' && <Players {...props} />}
+      {section === 'players' && <Players {...props} players={pool.players} names={names} />}
       {section === 'rounds' && <Rounds {...props} />}
       {section === 'news' && <>
         <News {...props} />
@@ -489,11 +492,14 @@ async function sendInvite(email: string): Promise<true | string> {
   return data?.ok ? true : (data?.error ?? 'unknown error')
 }
 
-function Players({ data, act, meId, setMsg }: Props) {
+function Players({ data, act, meId, setMsg, players, names }: Props & { players: Player[]; names: Map<string, PlayerName> }) {
   const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
+  const [first, setFirst] = useState('')
+  const [last, setLast] = useState('')
+  const [moniker, setMoniker] = useState('')
+  const [editing, setEditing] = useState<string | null>(null)
   const [sendEmail, setSendEmail] = useState(true)
-  const [invites, setInvites] = useState<{ email: string; display_name: string; is_admin: boolean }[]>([])
+  const [invites, setInvites] = useState<{ email: string; display_name: string; is_admin: boolean; player_id?: string | null; first_name?: string | null; last_name?: string | null; moniker?: string | null }[]>([])
   const [adj, setAdj] = useState<Adjustment[]>([])
   const [adjPlayer, setAdjPlayer] = useState('')
   const [adjAmount, setAdjAmount] = useState('')
@@ -507,19 +513,19 @@ function Players({ data, act, meId, setMsg }: Props) {
     supabase.from('adjustments').select('*').order('created_at', { ascending: false }).then(({ data }) => setAdj(data ?? []))
   }, [data.version])
 
-  const joinedNames = new Set(data.players.map((p) => p.display_name))
   const pname = (id: string) => data.players.find((p) => p.id === id)?.display_name ?? '?'
 
   return (
     <>
       <section className="card">
         <h2>Invite a player</h2>
-        <form className="row wrap" onSubmit={async (e) => {
+        <form className="invite-form" onSubmit={async (e) => {
           e.preventDefault()
           const addr = email.trim().toLowerCase()
-          const ok = await act(() => supabase.from('invites').insert({ email: addr, display_name: name.trim() }), `Invited ${name}. They can sign in with ${email}.`)
+          const name = `${first.trim()} ${last.trim()}`
+          const ok = await act(() => supabase.from('invites').insert({ email: addr, first_name: first, last_name: last, moniker, display_name: moniker.trim() || name }), `Invited ${name}. They can sign in with ${email}.`)
           if (!ok) return
-          setEmail(''); setName('')
+          setEmail(''); setFirst(''); setLast(''); setMoniker('')
           if (sendEmail) {
             const sent = await sendInvite(addr)
             setMsg(sent === true
@@ -527,15 +533,18 @@ function Players({ data, act, meId, setMsg }: Props) {
               : { ok: false, text: `Invited ${name}, but the invite email didn't send: ${sent}. They can still sign in at the app with ${email}.` })
           }
         }}>
-          <input required placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-          <input required type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <label className="check"><input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} /> Email them an invite</label>
-          <button className="primary">Invite</button>
+          <input required placeholder="First name" aria-label="First name" value={first} onChange={(e) => setFirst(e.target.value)} />
+          <input required placeholder="Last name" aria-label="Last name" value={last} onChange={(e) => setLast(e.target.value)} />
+          <input className="wide" placeholder="Moniker (optional)" aria-label="Moniker (optional)" maxLength={MONIKER_MAX} value={moniker} onChange={(e) => setMoniker(e.target.value)} />
+          <input className="wide" required type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label className="check wide"><input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} /> Email them an invite</label>
+          <button className="primary wide">Invite</button>
         </form>
+        <p className="muted small">Other players see only the moniker. Without one, they see the first and last name. Players can change their moniker on My bets.</p>
         <p className="muted small">Invited people sign in on the app with that email. Nobody else can get in. The invite email has a link to the app and tells them which email to sign in with.</p>
         <ul className="list">
-          {invites.filter((i) => !joinedNames.has(i.display_name)).map((i) => (
-            <li key={i.email}><span>{i.display_name} <span className="muted small">{i.email} · hasn't signed in yet</span></span>
+          {invites.filter((i) => !i.player_id).map((i) => (
+            <li key={i.email}><span>{i.display_name}{i.moniker && fullName(i) && ` (${fullName(i)})`} <span className="muted small">{i.email} · hasn't signed in yet</span></span>
               <button className="link" onClick={async () => {
                 const sent = await sendInvite(i.email)
                 setMsg(sent === true ? { ok: true, text: `Emailed ${i.display_name} another invite.` } : { ok: false, text: `The invite email didn't send: ${sent}.` })
@@ -556,9 +565,12 @@ function Players({ data, act, meId, setMsg }: Props) {
         <table className="board">
           <thead><tr><th>Name</th><th>Paid</th><th>Admin</th><th>DQ</th><th>Chet</th></tr></thead>
           <tbody>
-            {data.players.map((p) => (
-              <tr key={p.id}>
-                <td>{p.display_name}</td>
+            {players.map((p) => (
+              <Fragment key={p.id}>
+              <tr>
+                <td>{p.display_name}
+                  {names.get(p.id)?.moniker && <span className="muted small nm-real">{fullName(names.get(p.id)) || 'No real name yet'}</span>}
+                  {!p.is_bot && <button className="link small" aria-label={`Edit ${p.display_name}'s names`} aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>edit</button>}</td>
                 <td><label className="cb"><input type="checkbox" aria-label={`${p.display_name} paid`} checked={p.paid} onChange={(e) => act(() => supabase.from('players').update({ paid: e.target.checked }).eq('id', p.id))} /></label></td>
                 <td><label className="cb"><input type="checkbox" aria-label={`${p.display_name} is a commissioner`} checked={p.is_admin} onChange={async (e) => {
                   const on = e.target.checked
@@ -590,6 +602,11 @@ function Players({ data, act, meId, setMsg }: Props) {
                   <option value="savage">Savage</option>
                 </select></td>
               </tr>
+              {editing === p.id && <tr><td colSpan={5}>
+                <NameEditor player={p} name={names.get(p.id)} onClose={() => setEditing(null)}
+                  onSave={(n) => act(() => supabase.from('player_names').upsert(n), 'Names saved.')} />
+              </td></tr>}
+              </Fragment>
             ))}
           </tbody>
         </table>

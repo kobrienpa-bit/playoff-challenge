@@ -80,10 +80,10 @@ Deno.serve(async (req) => {
     if (!me?.is_admin) return json({ error: 'Only a commissioner can send invites.' }, 403)
 
     const addr = String(email ?? '').trim().toLowerCase()
-    const { data: inv } = await admin.from('invites').select('email,display_name').eq('email', addr).maybeSingle()
+    const { data: inv } = await admin.from('invites').select('email,display_name,first_name').eq('email', addr).maybeSingle()
     if (!inv) return json({ error: 'That email is not on the invite list.' }, 404)
 
-    return await send([inv.email], inv.display_name, inv.email, "You're in: KOB's Playoff Challenge")
+    return await send([inv.email], inv.first_name || inv.display_name, inv.email, "You're in: KOB's Playoff Challenge")
   } catch (e) {
     return json({ error: String(e) }, 500)
   }

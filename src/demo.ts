@@ -13,7 +13,11 @@ const listeners: ((e: string, s: unknown) => void)[] = []
 
 const db: Record<string, Row[]> = {
   pool_settings: [{ id: true, pay_nag_locked: false, pool_name: 'NFL Playoff Challenge', starting_bankroll: 200, entry_fee: 40, payment_note: '' }],
-  invites: [{ email: 'newguy@example.com', display_name: 'Pat', is_admin: false }],
+  invites: [{ email: 'newguy@example.com', first_name: 'Pat', last_name: 'Example', moniker: null, display_name: 'Pat Example', is_admin: false }],
+  player_names: [
+    { player_id: ids.kevin, first_name: 'Kevin', last_name: 'Sample', moniker: 'Kevin' },
+    { player_id: ids.ty, first_name: 'Ty', last_name: 'Sample', moniker: 'Ty' },
+  ],
   players: [
     { id: ids.kevin, display_name: 'Kevin', is_admin: true, disqualified: false, paid: true },
     { id: ids.ty, display_name: 'Ty', is_admin: false, disqualified: false, paid: true },
@@ -79,6 +83,7 @@ function visible(table: string): Row[] {
   const rows = db[table]
   if (isAdmin()) return rows
   if (table === 'invites') return []
+  if (table === 'player_names') return rows.filter((n) => n.player_id === me)
   if (table === 'games') return rows.filter((x) => x.status !== 'draft')
   if (table === 'bets') return rows.filter((b) => {
     const gm = db.games.find((x) => x.id === b.game_id)!
@@ -119,7 +124,22 @@ function placeBet(pid: string, gameId: number, type: string, pick: string, amoun
   return { data: b, error: null }
 }
 
+const showName = (n: Row) => {
+  const p = db.players.find((x) => x.id === n.player_id)!
+  p.display_name = n.moniker || [n.first_name, n.last_name].filter(Boolean).join(' ')
+  return p.display_name
+}
+
 const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
+  set_moniker(a) {
+    const n = db.player_names.find((x) => x.player_id === me)
+    if (db.players.some((p) => p.id !== me && p.display_name.toLowerCase() === a.p_moniker.toLowerCase())) return fail(`Someone in the pool already goes by ${a.p_moniker}. Pick another moniker.`)
+    if (!n && !a.p_moniker) return fail('Kevin hasn\'t entered your real name yet, so keep a moniker for now.')
+    const row = n ?? { player_id: me, first_name: null, last_name: null }
+    row.moniker = a.p_moniker || null
+    if (!n) db.player_names.push(row)
+    return { data: showName(row), error: null }
+  },
   // The demo only flips the flag; the real database is what hides the bets.
   set_bets_block(a) {
     const p = db.players.find((x) => x.id === a.p_player)
@@ -183,7 +203,7 @@ class Query implements PromiseLike<{ data: any; error: any }> { // eslint-disabl
   private filters: ((r: Row) => boolean)[] = []
   private sort: [string, boolean][] = []
   private max = Infinity
-  private op: 'select' | 'insert' | 'update' | 'delete' = 'select'
+  private op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select'
   private payload: Row | Row[] = {}
   private single = false
   private table: string
@@ -191,6 +211,7 @@ class Query implements PromiseLike<{ data: any; error: any }> { // eslint-disabl
   select() { return this }
   insert(p: Row | Row[]) { this.op = 'insert'; this.payload = p; return this }
   update(p: Row) { this.op = 'update'; this.payload = p; return this }
+  upsert(p: Row) { this.op = 'upsert'; this.payload = p; return this }
   delete() { this.op = 'delete'; return this }
   eq(c: string, v: unknown) { this.filters.push((r) => r[c] === v); return this }
   in(c: string, v: unknown[]) { this.filters.push((r) => v.includes(r[c])); return this }
@@ -204,6 +225,13 @@ class Query implements PromiseLike<{ data: any; error: any }> { // eslint-disabl
     if (this.op === 'insert') {
       for (const p of [this.payload].flat()) db[t].push({ id: ++seq, created_at: iso(Date.now()), kind: 'manual', ...p })
       if (t === 'invites') { /* demo: invited people never sign in */ }
+      return { data: null, error: null }
+    }
+    // Only player_names is upserted.
+    if (this.op === 'upsert') {
+      const n = this.payload as Row
+      db[t] = [...db[t].filter((r) => r.player_id !== n.player_id), n]
+      if (t === 'player_names') showName(n)
       return { data: null, error: null }
     }
     const hit = (r: Row) => this.filters.every((f) => f(r))

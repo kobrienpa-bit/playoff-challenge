@@ -11,3 +11,8 @@ grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on sequences to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated;
+create function auth.role() returns text language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.role', true), '') $$;
+grant execute on function auth.role() to anon, authenticated;
+-- Table Talk's tables aren't in 0001_pool.sql; a stand-in is enough for the rule tests.
+create table public.chat_messages (id bigint primary key);
