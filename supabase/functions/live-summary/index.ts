@@ -32,7 +32,7 @@ async function chetConf(admin: ReturnType<typeof createClient>): Promise<ChetCon
 }
 
 // ---- Buster: the house bot. Beat him (more money after the Super Bowl, or don't bust before he does)
-// and you're entered in a cash-prize drawing. Facts come from settled standings only, so nothing sealed leaks.
+// and you're entered in a raffle. Facts come from settled standings only, so nothing sealed leaks.
 type BRow = { player_id: string; display_name: string; bankroll: number; disqualified: boolean; rank?: number | null }
 function beatsBuster(r: BRow, b: BRow) {
   if (r.player_id === b.player_id || r.disqualified) return false
@@ -71,7 +71,7 @@ function busterFacts(rows: BRow[], id: string | null) {
 const BUSTER = `
 
 Buster is the house bot. He plays by the same rules as everyone and bets to win. Anyone who finishes the Super Bowl
-with more money than Buster, or doesn't bust before he does, gets an entry into a drawing for a cash prize.
+with more money than Buster, or doesn't bust before he does, is entered in the Beat Buster raffle for cash. Call it the raffle, never a drawing.
 The buster fact says where he stands (from finished games only) and who is beating him. Work Buster in only when something
 changed for him: someone passed him or fell behind him, he busted, or his own bet in the facts was big or decided things.
 Otherwise leave him out; mentioning him in about every other strip or receipt is plenty. Treat him as the house's man: it's fine
@@ -504,7 +504,7 @@ async function greet(asUser: ReturnType<typeof createClient>, url: string) {
       output_config: { effort: 'low' },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system: chet.buster ? GREET + '\nNow and then (about one line in five) dare them to beat Buster, the house bot: beat him and they are entered in a drawing for a cash prize.' : GREET,
+      system: chet.buster ? GREET + '\nNow and then (about one line in five) dare them to beat Buster, the house bot: beat him and they are entered in the raffle for cash. Call it the raffle, never a drawing.' : GREET,
       messages: [{ role: 'user', content: JSON.stringify({ new_players: list, already_written: written }) }],
     })
     await logUsage('greet', 'claude-opus-5-5', res as never)
