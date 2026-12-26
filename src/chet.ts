@@ -113,8 +113,8 @@ export const LINES: Record<string, Bank> = {
   },
   // Buster, the house bot. Settled standings only, never his bets on games that haven't started.
   buster: {
-    mild: ["That's Buster. He works for the house. Beat him and you're in the prize drawing.", 'Buster plays by the same rules you do. He just follows orders better.', 'Finish ahead of Buster and you earn a ticket in the drawing. Simple orders.'],
-    salty: ["Buster's a bot. If he beats you, I'm framing it and charging admission.", "Beat Buster and you're in the drawing. Lose to him and you're in my stories.", "Buster doesn't blink. Try not to blink first, rookie."],
+    mild: ["That's Buster. He works for the house. Beat him and you're in the raffle.", 'Buster plays by the same rules you do. He just follows orders better.', 'Finish ahead of Buster and you earn a ticket in the raffle. Simple orders.'],
+    salty: ["Buster's a bot. If he beats you, I'm framing it and charging admission.", "Beat Buster and you're in the raffle. Lose to him and you're in my stories.", "Buster doesn't blink. Try not to blink first, rookie."],
     savage: ['Losing to a bot is a choice, recruit. Buster hopes you make it.', "Buster doesn't sweat, doesn't drink, doesn't chase. Already better than half of you booze hounds.", 'Buster wears pinstripes to a betting pool. Beat him anyway.'],
     nofilter: ["Losing to a bot? That's some embarrassing shit. Buster's counting on it.", "Buster's a goddamn spreadsheet and he's still a better gambler than you sorry bastards.", 'Buster in a pinstripe suit, smug as hell. Go knock him off his stool.'],
   },

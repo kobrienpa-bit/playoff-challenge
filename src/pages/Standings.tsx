@@ -33,6 +33,7 @@ import '../rowbets.css'
 import { useChet, type Chet } from '../chet'
 import { BustedCard, ChetDesk, MemberCard } from '../chetUi'
 import { RealName } from '../names'
+import { CashAt, CashKey, CashTag, CashTags, usePayouts } from '../payouts'
 import { BusterProvider, PName, TicketKey, YouVsBuster } from '../buster'
 
 export default function Standings({ data, me }: { data: PoolData; me: Player }) {
@@ -67,6 +68,7 @@ export default function Standings({ data, me }: { data: PoolData; me: Player }) 
   }, [data.version, liveIds])
 
   const live = useLiveScores(liveIds)
+  const payouts = usePayouts(data.version)
   const chet = useChet(me.id, data.version, data.players.map((p) => p.id).sort().join(','))
 
   // While games are live, the Next game ticket goes to the top only once the next game locks within the hour;
@@ -80,14 +82,14 @@ export default function Standings({ data, me }: { data: PoolData; me: Player }) 
   const ticketTop = ticket && nextLock - now <= 60 * 60_000
 
   return (
-    <BusterProvider players={data.players} rows={rows}>
+    <BusterProvider players={data.players} rows={rows}><CashTags payouts={payouts} rows={rows} players={data.players}>
       {ticketTop && ticket}
       <News items={news} />
       <Jackpot bets={myBets} playerId={me.id} />
       {liveGames.length > 0
         ? <Live rows={rows} games={liveGames} bets={liveBets} me={me} live={live} chet={chet} ticketLow={ticketTop ? null : ticket} />
         : <Quiet rows={rows} games={data.games} rounds={data.rounds} myBets={myBets} me={me} now={now} chet={chet} players={data.players} />}
-    </BusterProvider>
+    </CashTags></BusterProvider>
   )
 }
 
@@ -365,7 +367,7 @@ function Ranges({ rows, looks, me, open, setOpen, game, ctl, view, filt }: {
             onClick={() => setOpen(isOpen ? null : r.player_id)}>
             <div className="wi-top">
               <span className="wi-rank">{rankLabel(o.nowRank, nowRanks)}</span>
-              <b className="wi-name"><span className="wi-nm"><PName id={r.player_id} name={r.display_name} /></span>{o.now <= 0 && <Busted />}</b>
+              <b className="wi-name"><span className="wi-nm"><PName id={r.player_id} name={r.display_name} /><CashTag id={r.player_id} /></span>{o.now <= 0 && <Busted />}</b>
               {o.bets.length > 0 ? (
                 <div className="wi-bar" aria-label={`Could end between ${money(o.worst)} and ${money(o.best)}`}>
                   <div className="wi-track" />
@@ -410,6 +412,7 @@ function Ranges({ rows, looks, me, open, setOpen, game, ctl, view, filt }: {
         </div>
       ))}
       <ShowingNote filt={filt} n={shown.size} total={ranked.length} />
+      <CashKey />
     </section>
   )
 }
@@ -433,6 +436,7 @@ function EndedNow({ rows, games, bets, me, scores, open, setOpen, ctl, view, fil
   const mine = then.get(me.id)
   const flip = useFlip<HTMLElement>()
   return (
+    <CashAt spots={sorted.map((r) => ({ id: r.player_id, rank: then.get(r.player_id)!.rank }))}>
     <section className="card lb-card" ref={flip}>
       <div className="spread-row lb-headrow"><h2>Leaderboard</h2>{view}</div>
       {ctl}
@@ -453,7 +457,7 @@ function EndedNow({ rows, games, bets, me, scores, open, setOpen, ctl, view, fil
             <div className="wi-proj">
               <span className="wi-rank">{rankLabel(v.rank, ranks)}</span>
               <span className={'wi-move ' + (m > 0 ? 'up' : 'down')} title={m === 0 ? undefined : `${m > 0 ? 'Up' : 'Down'} ${Math.abs(m)} place${Math.abs(m) > 1 ? 's' : ''}`}>{m === 0 ? '' : m > 0 ? `▲ ${m}` : `▼ ${-m}`}</span>
-              <b className="wi-name"><span className="wi-nm"><PName id={r.player_id} name={r.display_name} /></span>{v.bank <= 0 && <Busted />}</b>
+              <b className="wi-name"><span className="wi-nm"><PName id={r.player_id} name={r.display_name} /><CashTag id={r.player_id} /></span>{v.bank <= 0 && <Busted />}</b>
               <span className={'wi-delta ' + (v.delta > 0 ? 'up' : 'down')}>{v.delta === 0 ? '' : signedMoney(v.delta)}</span>
               <b className="wi-bank">{money(v.bank)}</b>
               <span className={'chev' + (isOpen ? ' up' : '')} aria-hidden="true" />
@@ -484,7 +488,9 @@ function EndedNow({ rows, games, bets, me, scores, open, setOpen, ctl, view, fil
         {noScore.length > 0 && ` No live score yet for ${noScore.map(matchup).join(' or ')}, so those bets are left out.`}
         {' '}Nothing is final until the final score is confirmed.
       </p>
+      <CashKey />
     </section>
+    </CashAt>
   )
 }
 
@@ -562,6 +568,7 @@ function TryOutcomes({ rows, games, bets, me, sc, setSc, ctl, view, filt }: {
           })}
         </>}
       </section>
+      <CashAt spots={sorted.map((r) => ({ id: r.player_id, rank: thenS.get(r.player_id)!.rank }))}>
       <section className="card lb-card" ref={flip}>
         <div className="spread-row">
           <h2>Standings if that happens</h2>
@@ -585,7 +592,7 @@ function TryOutcomes({ rows, games, bets, me, sc, setSc, ctl, view, filt }: {
             <div key={r.player_id} className={'wi-proj' + (r.player_id === me.id ? ' me' : '')} data-me-row={r.player_id === me.id || undefined} data-flip={`${r.player_id}|${b.rank}`}>
               <span className="wi-rank">{rankLabel(b.rank, thenRanks)}</span>
               <span className={'wi-move ' + (partial ? 'partial' : m > 0 ? 'up' : 'down')} title={m === 0 ? undefined : `${m > 0 ? 'Up' : 'Down'} ${Math.abs(m)} place${Math.abs(m) > 1 ? 's' : ''}`}>{m === 0 ? '' : m > 0 ? `▲ ${m}` : `▼ ${-m}`}</span>
-              <b className="wi-name"><span className="wi-nm"><PName id={r.player_id} name={r.display_name} /></span>{b.bank <= 0 && <Busted />}</b>
+              <b className="wi-name"><span className="wi-nm"><PName id={r.player_id} name={r.display_name} /><CashTag id={r.player_id} /></span>{b.bank <= 0 && <Busted />}</b>
               <span className={'wi-delta ' + (d > 0 ? 'up' : 'down')}>{d === 0 ? '' : signedMoney(d)}</span>
               <b className="wi-bank">{money(b.bank)}</b>
             </div>
@@ -593,7 +600,9 @@ function TryOutcomes({ rows, games, bets, me, sc, setSc, ctl, view, filt }: {
         })}
           <ShowingNote filt={filt} n={shown.size} total={sorted.length} />
         <p className="muted small">Tap an outcome for each live game to see where everyone would land. ▲ and ▼ show places gained or lost; the dollar amount is the bankroll change.</p>
+        <CashKey />
       </section>
+      </CashAt>
     </>
   )
 }
@@ -713,7 +722,7 @@ function Quiet({ rows, games, rounds, myBets, me, now, chet, players }: {
                   onClick={() => toggle(r.player_id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(r.player_id) } }}>
                   <td>{r.rank == null ? '—' : rankLabel(Number(r.rank), ranks)}</td>
                   <td>
-                    <PName id={r.player_id} name={r.display_name} />{r.disqualified ? <span className="tag">DQ</span> : Number(r.bankroll) <= 0 && <Busted />}
+                    <PName id={r.player_id} name={r.display_name} /><CashTag id={r.player_id} />{r.disqualified ? <span className="tag">DQ</span> : Number(r.bankroll) <= 0 && <Busted />}
                     {canTry && hintFor.has(r.player_id) && (
                       <div className="muted small">
                         {d > 0 ? `A ${money(d + 1)} win puts you ahead` : d < 0 ? `A ${money(-d + 1)} loss drops you behind` : 'Tied with you'}
@@ -735,6 +744,7 @@ function Quiet({ rows, games, rounds, myBets, me, now, chet, players }: {
           </tbody>
         </table>
         <ShowingNote filt={filt} n={shown.size} total={active} />
+        <CashKey />
         <p className={'muted small' + (active > 12 ? ' note' : '')}>Bankroll counts finished games only. Bets on games that haven't started stay hidden. Best and worst case scenarios show up here once a game kicks off. Tap a player to see their bets. Tap Buster's name to see how to beat him.</p>
       </section>
       {mine && !mine.disqualified && myRank !== null && (

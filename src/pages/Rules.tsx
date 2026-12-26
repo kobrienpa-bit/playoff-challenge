@@ -1,11 +1,13 @@
 import type { PoolData } from '../data'
 import type { Player } from '../types'
 import { money } from '../format'
+import { PayoutRules, usePayouts } from '../payouts'
 import '../rules.css'
 
 /** The house rules, written for players. Round minimums and penalties come from the rounds Kevin set up, so they stay right if he changes them. */
 export default function Rules({ data }: { data: PoolData; me: Player }) {
   const rounds = [...data.rounds].sort((a, b) => a.sort_order - b.sort_order)
+  const payouts = usePayouts(data.version)
   return (
     <section className="rules">
       <div className="card rl-head">
@@ -14,12 +16,14 @@ export default function Rules({ data }: { data: PoolData; me: Player }) {
         <p>Everything You Need to Know Before Working with Chet the Cashier</p>
       </div>
 
+      <PayoutRules data={data} />
+
       <div className="card rl-sec">
         <h2><span className="rl-suit" aria-hidden="true">♠</span>The game</h2>
         <ul>
           <li><b className="rl-k">Bankroll</b> Everyone starts with a <b>$200</b> bankroll of play money.</li>
           <li><b className="rl-k">Winner</b> The highest bankroll after the Super Bowl wins.</li>
-          <li><b className="rl-k">Entry</b> Entry is <b>$40</b>, paid to Kevin by Venmo or PayPal. All of it gets paid out. Kevin sets the payouts once he knows how many people are in.</li>
+          <li><b className="rl-k">Entry</b> Entry is <b>$40</b>, paid to Kevin by Venmo or PayPal. All of it gets paid out.{!payouts?.split && ' Kevin sets the payouts once he knows how many people are in.'}</li>
           <li><b className="rl-k">Commissioner</b> Kevin is the commissioner, and his call is final.</li>
         </ul>
       </div>

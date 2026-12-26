@@ -141,6 +141,11 @@ function moveLines(old: Row, gm: Row) {
   db.announcements.push({ id, created_at: iso(Date.now()), body: `Line change: ${gm.away_team} at ${gm.home_team}. Any bets already placed on the ${moved.map(([, n]) => n).join(' or the ')} are cancelled and the money is back in your bankroll.` })
 }
 
+// Payouts, like get_payouts and friends in the database.
+const payouts: Row = { split: { first: 65, second: 15, third: 10, fourth: 5, raffle: 5 }, locked_pot: null, locked_paid: null, raffle_winner: null, raffle_at: null, raffle_by_hand: false, sent: [] }
+const poolOver = () => { const last = db.games.filter((x) => x.round_id === 4); return last.length > 0 && last.every((x) => x.status === 'final') }
+const paidCount = () => db.players.filter((p) => p.paid && !p.is_bot).length + db.invites.filter((i) => i.paid && !i.player_id).length
+
 const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
   real_name(a) {
     const n = db.player_names.find((x) => x.player_id === a.p_player)
@@ -172,6 +177,20 @@ const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
     rows.forEach((r, i) => { r.rank = r.disqualified ? null : i > 0 && rows[i - 1].bankroll === r.bankroll && !rows[i - 1].disqualified ? rows[i - 1].rank : i + 1 })
     return { data: rows, error: null }
   },
+  get_payouts: () => ({ error: null, data: !payouts.split && !isAdmin() ? null : {
+    split: payouts.split, fee: 40, paid: payouts.locked_paid ?? paidCount(), pot: payouts.locked_pot ?? paidCount() * 40, locked: payouts.locked_pot !== null, over: poolOver(),
+    raffle_winner: payouts.raffle_winner, raffle_at: payouts.raffle_at, raffle_by_hand: payouts.raffle_by_hand, ...(isAdmin() ? { sent: payouts.sent } : {}) } }),
+  set_payouts(a) { payouts.split = { first: a.p_first, second: a.p_second, third: a.p_third, fourth: a.p_fourth, raffle: a.p_raffle }; return { data: null, error: null } },
+  lock_payouts(a) { Object.assign(payouts, a.p_on ? { locked_pot: paidCount() * 40, locked_paid: paidCount() } : { locked_pot: null, locked_paid: null }); return { data: null, error: null } },
+  draw_raffle(a) {
+    const s = rpcs.get_standings({}).data as Row[], b = s.find((r) => db.players.find((p) => p.id === r.player_id)?.bot_kind === 'buster')
+    const pool = b ? s.filter((r) => r.bankroll > b.bankroll) : []
+    if (!pool.length) return fail('Nobody beat Buster, so there is no raffle.')
+    Object.assign(payouts, { raffle_winner: a.p_player ?? pool[Math.floor(Math.random() * pool.length)].player_id, raffle_at: iso(Date.now()), raffle_by_hand: Boolean(a.p_player) })
+    return { data: payouts.raffle_winner, error: null }
+  },
+  undo_raffle() { Object.assign(payouts, { raffle_winner: null, raffle_at: null, raffle_by_hand: false }); return { data: null, error: null } },
+  mark_payout_sent(a) { payouts.sent = payouts.sent.filter((x: string) => x !== a.p_key).concat(a.p_on ? [a.p_key] : []); return { data: null, error: null } },
   place_bet: (a) => placeBet(me, a.p_game, a.p_type, a.p_pick, a.p_amount, false, null),
   admin_place_bet: (a) => isAdmin() ? placeBet(a.p_player, a.p_game, a.p_type, a.p_pick, a.p_amount, a.p_allow_late, me) : fail('Only the commissioner can do that.'),
   cancel_bet: (a) => {

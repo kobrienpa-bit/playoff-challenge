@@ -9,6 +9,7 @@ import { SpreadInput, num } from '../SpreadInput'
 import { KickoffPicker } from '../kickoff'
 import type { Adjustment, Bet, BetType, Game, GameStatus, Pick, Player } from '../types'
 import { betLabel, betStatus, effectiveStatus, hasStarted, kickoffText, line, matchup, money, signedMoney } from '../format'
+import { PayoutsAdmin } from '../payouts'
 import { AiCosts } from '../aiCost'
 import { fullName, MONIKER_MAX, NameEditor, useRealNames, type PlayerName } from '../names'
 
@@ -19,9 +20,9 @@ const chetCap = (p: Player) => (p as Player & { chet_heat?: string | null }).che
 /** A commissioner can be blocked from seeing bets on games that haven't kicked off. The database enforces it. */
 type Blockable = Player & { bets_blocked?: boolean; bets_blocked_by?: string | null }
 
-type Section = 'games' | 'enter' | 'bets' | 'players' | 'rounds' | 'news'
+type Section = 'games' | 'enter' | 'bets' | 'players' | 'rounds' | 'news' | 'payouts'
 
-const SECTIONS: Section[] = ['games', 'news', 'enter', 'bets', 'players', 'rounds']
+const SECTIONS: Section[] = ['games', 'news', 'enter', 'bets', 'players', 'payouts', 'rounds']
 
 /** The admin area. Which section is showing lives in the page address, so Back returns to the last section. */
 export default function Admin({ data: pool, sub, onSection, chatAdmin }: { data: PoolData; sub?: string; onSection: (s: Section) => void; chatAdmin?: ReactNode }) {
@@ -50,6 +51,7 @@ export default function Admin({ data: pool, sub, onSection, chatAdmin }: { data:
     ['enter', 'Enter a bet'],
     ['bets', 'All bets'],
     ['players', 'Players'],
+    ['payouts', 'Payouts'],
     ['rounds', 'Rounds & penalties'],
   ]
   const props = { data, act, setMsg, meId, blocked }
@@ -66,6 +68,7 @@ export default function Admin({ data: pool, sub, onSection, chatAdmin }: { data:
       {section === 'enter' && <EnterBet {...props} />}
       {section === 'bets' && <AllBets {...props} />}
       {section === 'players' && <Players {...props} players={pool.players} names={names} />}
+      {section === 'payouts' && <PayoutsAdmin data={pool} act={act} />}
       {section === 'rounds' && <Rounds {...props} />}
       {section === 'news' && <>
         <News {...props} />
@@ -501,7 +504,7 @@ function Players({ data, act, meId, setMsg, players, names }: Props & { players:
   const [moniker, setMoniker] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const [sendEmail, setSendEmail] = useState(true)
-  const [invites, setInvites] = useState<{ email: string; display_name: string; is_admin: boolean; player_id?: string | null; first_name?: string | null; last_name?: string | null; moniker?: string | null }[]>([])
+  const [invites, setInvites] = useState<{ email: string; display_name: string; is_admin: boolean; player_id?: string | null; first_name?: string | null; last_name?: string | null; moniker?: string | null; paid?: boolean }[]>([])
   const [adj, setAdj] = useState<Adjustment[]>([])
   const [adjPlayer, setAdjPlayer] = useState('')
   const [adjAmount, setAdjAmount] = useState('')
@@ -547,6 +550,7 @@ function Players({ data, act, meId, setMsg, players, names }: Props & { players:
         <ul className="list">
           {invites.filter((i) => !i.player_id).map((i) => (
             <li key={i.email}><span>{i.display_name}{i.moniker && fullName(i) && ` (${fullName(i)})`} <span className="muted small">{i.email} · hasn't signed in yet</span></span>
+              <label className="check"><input type="checkbox" aria-label={`${i.display_name} paid`} checked={Boolean(i.paid)} onChange={(e) => { const paid = e.target.checked; act(() => supabase.from('invites').update({ paid }).eq('email', i.email)) }} /> Paid</label>
               <button className="link" onClick={async () => {
                 const sent = await sendInvite(i.email)
                 setMsg(sent === true ? { ok: true, text: `Emailed ${i.display_name} another invite.` } : { ok: false, text: `The invite email didn't send: ${sent}.` })

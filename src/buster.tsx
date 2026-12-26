@@ -1,4 +1,4 @@
-/* Buster: the house bot everyone tries to beat. Beat him and you're entered in a prize drawing.
+/* Buster: the house bot everyone tries to beat. Beat him and you're entered in the raffle.
    His name opens the rules; the rest of his row works like anyone's (tap or the arrow shows his bets). */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
@@ -50,7 +50,7 @@ export function PName({ id, name }: { id: string; name: string }) {
     )
   }
   return <>{name}{c.beats(id) && (
-    <span className="bb-ticket" role="button" tabIndex={0} title="Beating Buster: in the prize drawing" aria-label="beating Buster: how it works"
+    <span className="bb-ticket" role="button" tabIndex={0} title="Beating Buster: in the raffle" aria-label="beating Buster: how it works"
       onClick={(e) => { e.stopPropagation(); c.open() }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); c.open() } }}>🎟️</span>
   )}</>
@@ -60,7 +60,7 @@ export function PName({ id, name }: { id: string; name: string }) {
 export function TicketKey({ rows }: { rows: { player_id: string }[] }) {
   const c = useContext(BusterCtx)
   if (!c.id || !rows.some((r) => c.beats(r.player_id))) return null
-  return <button type="button" className="bb-key link-like" onClick={c.open}><span aria-hidden="true">🎟️</span> = beating Buster, in the prize drawing</button>
+  return <button type="button" className="bb-key link-like" onClick={c.open}><span aria-hidden="true">🎟️</span> = beating Buster, in the raffle</button>
 }
 
 /** One line for the signed-in player, e.g. under "You're 4th with $230". */
@@ -71,9 +71,9 @@ export function YouVsBuster({ me, rows }: { me: string; rows: Standing[] }) {
   const d = Number(b.bankroll) - Number(r.bankroll)
   return (
     <p className={'bb-you' + (c.beats(me) ? ' on' : '')}>
-      {c.beats(me) ? <>🎟️ You're beating Buster. Stay ahead to be in the prize drawing.</>
-        : d === 0 ? <>You're tied with Buster. Get ahead of him to be in the prize drawing.</>
-        : <>Buster is {money(d)} ahead of you. Beat him to be in the prize drawing.</>}
+      {c.beats(me) ? <>🎟️ You're beating Buster. Stay ahead to be in the raffle.</>
+        : d === 0 ? <>You're tied with Buster. Get ahead of him to be in the raffle.</>
+        : <>Buster is {money(d)} ahead of you. Beat him to be in the raffle.</>}
     </p>
   )
 }
@@ -90,7 +90,7 @@ function BusterRules({ id, bank, n, onClose }: { id: string; bank: number; n: nu
       .then(({ data }) => setNotes(((data as unknown as Note[]) ?? []).filter((x) => x.action !== 'error').slice(0, 8)))
   }, [id])
   return (
-    <Sheet title="Beat Buster and be entered for a prize!" onClose={onClose}>
+    <Sheet title="Beat Buster and be in the raffle!" onClose={onClose}>
       <div className="bb-rules">
         <p><b>Buster</b> is the house bot. He plays by the same rules as everyone: same $200 start, same round minimums and penalties, no hedging, and bets lock at the scheduled kickoff.</p>
         <p>He plays to win. Right before each game he looks at the standings and at the bets everyone can already see on games that have kicked off, then decides how much to risk and which side to take. Like you, he can't see anyone's bet on a game that hasn't started.</p>
@@ -99,7 +99,7 @@ function BusterRules({ id, bank, n, onClose }: { id: string; bank: number; n: nu
           <li>Finish the Super Bowl with more money than Buster, or</li>
           <li>Don't bust before he does.</li>
         </ul>
-        <p>Everyone who beats Buster gets an entry into a drawing for a cash prize. 🎟️ marks who's beating him right now.</p>
+        <p>Everyone who beats Buster is entered in the raffle, and one name drawn after the Super Bowl wins the raffle money. 🎟️ marks who's beating him right now.</p>
         {notes && notes.length > 0 && <>
           <h3>Buster's thinking</h3>
           <ul className="bb-notes">
