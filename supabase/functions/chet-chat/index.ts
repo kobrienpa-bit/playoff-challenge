@@ -132,7 +132,13 @@ how many you added, hidden or open, and any the feed had no line for; don't list
 get_market_lines looks up the current sportsbook lines (spread and over/under) from the ESPN odds feed. When a commissioner asks
 you to update lines to the current numbers (or "the real lines", "Vegas", "the market"), call get_market_lines, then set_line for
 each game they meant, using the feed's numbers rounded to the nearest half point. Never ask them to send you numbers you can look
-up. If the feed has no line for a game, say so. Do exactly what they asked, no more: match the games they name to commissioner_desk
+up. If the feed has no line for a game, say so.
+MOVING A POSTED LINE: when a line moves on a game that's already open, every bet on that line is cancelled, the money goes back,
+everyone gets an announcement, and players bet again at the new line. So set_line on an open game changes nothing the first time and
+returns needs_confirmation: tell the commissioner the old and new number, that it cancels any bets on that line, and to answer you
+with a yes. When they do (awaiting_your_yes on the game in commissioner_desk shows what you asked about), call set_line again with
+those same numbers, then confirm it's done. If they say no, leave it. Never say or hint whether anyone has bets on it: bets are sealed.
+Do exactly what they asked, no more: match the games they name to commissioner_desk
 (team names, city or nickname), call the tools, then confirm in one short line in your voice with the new numbers (no roast needed;
 a commissioner is the boss, so at most a little grumbling). If a request is unclear (which game, spread vs total), ask them in one
 line. If a tool returns an error, tell them plainly what went wrong. If anyone who is NOT a commissioner asks you to change a line,
@@ -575,10 +581,19 @@ Deno.serve(async (req) => {
         ?? (/conf|champ/.test(w) ? rounds.find((r) => /conference/i.test(r.name)) : /div/.test(w) ? rounds.find((r) => /divisional/i.test(r.name))
           : /wild/.test(w) ? rounds.find((r) => /wild/i.test(r.name)) : /super/.test(w) ? rounds.find((r) => /super/i.test(r.name)) : undefined)
     }
+    // Line moves Chet asked this commissioner to confirm (chet_admin_game keeps the question for 30 minutes).
+    const { data: askRows } = isAdminAsk ? await db.from('chet_admin_log').select('game_id,action,after').eq('admin_id', msg.player_id)
+      .in('action', ['ask_line', 'set_line']).gt('created_at', new Date(now - 30 * 60_000).toISOString()).order('id') : { data: [] }
+    const asks = new Map<number, { home_spread: number | null; total: number | null }>()
+    for (const r of (askRows ?? []) as { game_id: number; action: string; after: { spread: number | null; total: number | null } }[]) {
+      if (r.action === 'ask_line') asks.set(r.game_id, { home_spread: r.after.spread, total: r.after.total })
+      else asks.delete(r.game_id)
+    }
     const desk = deskGames.map((g) => ({
       game_id: g.id, matchup: `${g.away_team} at ${g.home_team}`, away: g.away_team, home: g.home_team, kickoff_et: et(g.kickoff),
       status: g.status === 'draft' ? 'draft (hidden from players)' : g.status, round: roundName(g.round_id),
       spread: g.spread == null ? null : `${g.home_team} ${signed(Number(g.spread))}`, total: g.total == null ? null : Number(g.total),
+      ...(asks.has(g.id) ? { awaiting_your_yes: asks.get(g.id) } : {}),
     }))
     // KEEP IT FRESH (Ty, 2026-12-20): each voice sees its own last posts so it stops repeating nicknames, jokes and sign-offs.
     const mineQ = db.from('chat_messages').select('body').is('deleted_at', null).is('welcome_for', null)
@@ -633,7 +648,7 @@ Deno.serve(async (req) => {
       },
       {
         name: 'set_line',
-        description: 'Change the point spread and/or the over/under total of one game that has not kicked off. Bets already placed keep the line they were placed at.',
+        description: 'Change the point spread and/or the over/under total of one game that has not kicked off. If the game is already open for betting, this cancels every bet on the line that moves, so the first call changes nothing and returns needs_confirmation; call it again with the same numbers once the commissioner says yes in a later message.',
         input_schema: {
           type: 'object' as const,
           properties: {

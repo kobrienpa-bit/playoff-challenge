@@ -39,6 +39,8 @@ export type Bet = {
   net: number
   all_in: boolean
   entered_by: string | null
+  /** Set when the bet was cancelled because its line moved. */
+  line_move_id?: number | null
   created_at: string
 }
 

@@ -163,7 +163,7 @@ export function AlertsTip() {
 }
 
 const LABELS: [keyof Prefs, string, string][] = [
-  ['lines', 'Lines are up', 'A game is posted for betting'],
+  ['lines', 'Lines are up', 'A game is posted for betting, or a posted line moves'],
   ['closing', 'Betting closes soon', '30 minutes before kickoff, with your own bet status'],
   ['settled', 'Bets settled', 'Final score and how your bets did'],
   ['final', 'Final results', 'Final standings after the last game'],

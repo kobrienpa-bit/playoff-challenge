@@ -60,6 +60,7 @@ export const startsText = (iso: string) => {
 
 /** Status words for a bet: "Live" while its game is being played, "Starts 1:10 PM" before kickoff, else the result. */
 export function betStatus(b: Bet, g?: Game): { text: string; cls: string } {
+  if (b.result === 'void' && b.line_move_id) return { text: 'Cancelled', cls: 'res-void' }
   if (b.result !== 'pending') return { text: resultText[b.result], cls: 'res-' + b.result }
   if (!g) return { text: 'Pending', cls: 'res-pending' }
   return hasStarted(g) ? { text: 'Live', cls: 'res-live' } : { text: 'Starts ' + startsText(g.kickoff), cls: 'res-pending' }

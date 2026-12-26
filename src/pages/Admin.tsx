@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { errText, supabase } from '../supabase'
-import { ask, choose } from '../confirm'
+import { ask } from '../confirm'
 import type { PoolData } from '../data'
 import { fetchLiveScores, type LiveScore } from '../liveScores'
 import '../liveScores.css'
@@ -212,41 +212,35 @@ function GameRow({ g, act, blocked, rounds }: { g: Game; act: Act; blocked: bool
     const sp = num(spread), tot = num(total)
     const update = () => supabase.from('games').update({ spread: sp, total: tot }).eq('id', g.id)
     if (g.status === 'draft') return act(update, 'Lines saved.')
-    // Bets still riding on a line that changed. Settled and voided bets are never touched.
-    const { data: placed } = await supabase.from('bets').select('id,bet_type').eq('game_id', g.id).eq('result', 'pending')
-    const spreadMoved = sp !== (g.spread === null ? null : Number(g.spread))
-    const totalMoved = tot !== (g.total === null ? null : Number(g.total))
-    const affected = ((placed ?? []) as { id: number; bet_type: BetType }[])
-      .filter((b) => (b.bet_type === 'spread' && spreadMoved && sp !== null) || (b.bet_type === 'total' && totalMoved && tot !== null))
-    const n = affected.length
-    // A blocked commissioner can't see (or move) other players' bets on a game that hasn't kicked off.
-    const unseen = blocked && !hasStarted(g) ? ' Bets from other players that you can\'t see keep their old line; another commissioner can move them.' : ''
-    const c = await choose({
-      title: `Update lines for ${matchup(g)}?`,
-      body: `${linesText(g.spread === null ? null : Number(g.spread), g.total === null ? null : Number(g.total))} → ${linesText(sp, tot)}. New bets use the new lines.`
-        + (n ? ` ${n} bet${n > 1 ? 's' : ''} already placed ${n > 1 ? 'are' : 'is'} at the old line${n > 1 ? 's' : ''}: keep ${n > 1 ? 'them' : 'it'} there, or move ${n > 1 ? 'them' : 'it'} to the new line${n > 1 ? 's' : ''} too.` : '') + unseen,
-      confirmLabel: n ? 'Update lines, keep placed bets as is' : 'Update lines',
-      altLabel: n ? `Update lines and move ${n} placed bet${n > 1 ? 's' : ''}` : undefined,
-      cancelLabel: 'Cancel',
-    })
-    if (!c) return
-    if (c === 'confirm') return act(update, 'Lines updated. Bets already placed keep their old line.')
-    await act(async () => {
-      const r = await update()
-      if (r.error) return r
-      const step = async (type: BetType, pick: Pick, value: number) => {
-        const ids = affected.filter((b) => b.bet_type === type).map((b) => b.id)
-        return ids.length ? supabase.from('bets').update({ line: value }).in('id', ids).eq('pick', pick).eq('result', 'pending') : { error: null }
-      }
-      for (const [type, pick, value] of [
-        ['spread', 'home', sp], ['spread', 'away', sp === null ? null : -sp], ['total', 'over', tot], ['total', 'under', tot],
-      ] as [BetType, Pick, number | null][]) {
-        if (value === null) continue
-        const res = await step(type, pick, value)
-        if (res.error) return res
-      }
-      return { error: null }
-    }, `Lines updated, and ${n} placed bet${n > 1 ? 's were' : ' was'} moved to the new line${n > 1 ? 's' : ''}.`)
+    const change = `${linesText(g.spread === null ? null : Number(g.spread), g.total === null ? null : Number(g.total))} → ${linesText(sp, tot)}.`
+    if (hasStarted(g)) {
+      if (await ask({
+        title: `Update lines for ${matchup(g)}?`,
+        body: `${change} Betting is closed, so bets already placed keep the line they were made at.${Date.now() < new Date(g.kickoff).getTime() ? ' If you open betting again, bets at the old line are cancelled.' : ''}`,
+        confirmLabel: 'Update lines',
+        cancelLabel: 'Cancel',
+      })) await act(update, 'Lines updated. Bets already placed keep their line.')
+      return
+    }
+    // Moving a posted line cancels the bets on it. The database does that, the announcement and the alerts (0003_line_moves.sql).
+    const spreadMoved = g.spread !== null && sp !== Number(g.spread)
+    const totalMoved = g.total !== null && tot !== Number(g.total)
+    if (!spreadMoved && !totalMoved) return act(update, 'Lines saved.')
+    const { data: placed, error } = await supabase.from('bets').select('id,bet_type').eq('game_id', g.id).eq('result', 'pending')
+    const n = ((placed ?? []) as { id: number; bet_type: BetType }[]).filter((b) => (b.bet_type === 'spread' ? spreadMoved : totalMoved)).length
+    const what = spreadMoved && totalMoved ? 'the spread or the over/under' : spreadMoved ? 'the spread' : 'the over/under'
+    // A blocked commissioner can't see other players' bets, so the count would be wrong.
+    const known = !blocked && !error
+    if (!await ask({
+      title: `Move the line for ${matchup(g)}?`,
+      body: `${change} ${!known ? `Any bets already placed on ${what} will be cancelled and the money returned.`
+        : n ? `${n} bet${n > 1 ? 's' : ''} already placed on ${what} will be cancelled and the money returned.`
+        : `No bets have been placed on ${what} yet.`} Everyone gets an announcement. This can't be undone.`,
+      confirmLabel: known && n ? `Move the line and cancel ${n} bet${n > 1 ? 's' : ''}` : 'Move the line',
+      cancelLabel: 'Keep the old line',
+      danger: !known || n > 0,
+    })) return
+    await act(update, `Line moved and announced.${!known || n ? ' Bets on the old line are cancelled, and those players are being told to bet again.' : ''}`)
   }
 
   // The one thing Kevin most likely wants to do with this game right now.
