@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { errText, supabase } from './supabase'
 import { ask } from './confirm'
+import { RealName } from './names'
 import { ChetFace } from './chetUi'
 import type { Game, Player } from './types'
 import './chat.css'
@@ -526,6 +527,7 @@ function MsgSheet({ m, me, author, onClose, onReact, onReply, onChanged }: {
       <div className="tt-sheet" role="dialog" aria-modal="true" aria-label={`Message from ${who}`} onClick={(e) => e.stopPropagation()}>
         <div className="tt-grab" />
         <div className="tt-sh-t">{who} · {time(m.created_at)}</div>
+        {m.kind === 'player' && !mine && author && <RealName id={author.id} />}
         {step === 'main' ? (
           <>
             <div className="tt-emoji">{EMOJI.map((e) => <button key={e} onClick={() => onReact(e)} aria-label={`React ${e}`}>{e}</button>)}</div>

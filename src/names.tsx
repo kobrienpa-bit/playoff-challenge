@@ -5,12 +5,31 @@ import type { Player } from './types'
 import './names.css'
 
 /* A player's display_name is the one name everyone sees: the moniker, or the real name if there isn't one.
-   Real names sit in player_names, which the database shows only to commissioners and the player. */
+   Real names sit in player_names, which only commissioners and the player can read. Other players get one name
+   at a time, by tapping someone (real_name). Chet, Buster, recaps and alerts use the moniker only. */
 
 export type PlayerName = { player_id: string; first_name: string | null; last_name: string | null; moniker: string | null }
 
 export const MONIKER_MAX = 20
 export const fullName = (n?: { first_name?: string | null; last_name?: string | null } | null) => [n?.first_name, n?.last_name].filter(Boolean).join(' ')
+
+// Names already looked up, so opening the same player again shows it at once.
+const seenNames = new Map<string, string | null>()
+
+/** Who is behind a moniker, looked up when you tap the player. Shows nothing without a moniker or a real name on file. */
+export function RealName({ id }: { id: string }) {
+  const [real, setReal] = useState(seenNames.get(id) ?? null)
+  useEffect(() => {
+    let on = true
+    supabase.rpc('real_name', { p_player: id }).then(({ data, error }) => {
+      if (error) return
+      seenNames.set(id, data as string | null)
+      if (on) setReal(data as string | null)
+    })
+    return () => { on = false }
+  }, [id])
+  return real ? <span className="real-name">Real name: <b>{real}</b></span> : null
+}
 
 /** Moniker section on My bets, above Alerts. */
 export function MonikerSettings({ me, onSaved }: { me: Player; onSaved: () => Promise<unknown> }) {
@@ -30,7 +49,7 @@ export function MonikerSettings({ me, onSaved }: { me: Player; onSaved: () => Pr
   return (
     <section className="card moniker-set" aria-labelledby="moniker-h">
       <h3 id="moniker-h">Moniker</h3>
-      <p className="muted small">Your screen name. It's the only name other players see, on Standings, in Table Talk and from Chet.</p>
+      <p className="muted small">Your screen name. It's the name everyone sees on Standings and in Table Talk, and the one Chet uses.</p>
       <form onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true); setMsg(null)
@@ -49,7 +68,7 @@ export function MonikerSettings({ me, onSaved }: { me: Player; onSaved: () => Pr
         <button className="primary" disabled={busy || next === (mine?.moniker ?? '')}>{busy ? 'Saving…' : 'Save'}</button>
       </form>
       {msg && <p className={msg.ok ? 'small up' : 'error small'} role="status">{msg.text}</p>}
-      {real && <p className="muted small">Leave it blank to go by your real name, {real}. With a moniker, only the commissioners see your real name.</p>}
+      {real && <p className="muted small">Leave it blank to go by your real name, {real}. With a moniker, other players can still see your real name by tapping you on Standings or in Table Talk.</p>}
     </section>
   )
 }

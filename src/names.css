@@ -12,3 +12,7 @@
 .invite-form { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .invite-form input:not([type='checkbox']) { width: 100%; min-width: 0; box-sizing: border-box; }
 .invite-form .wide { grid-column: 1 / -1; }
+/* Real name, at the top of what opens when you tap a player. */
+.real-name { display: block; text-align: left; font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; }
+.real-name b { color: var(--ink); }
+.tt-sheet .real-name { text-align: center; }

@@ -131,6 +131,10 @@ const showName = (n: Row) => {
 }
 
 const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
+  real_name(a) {
+    const n = db.player_names.find((x) => x.player_id === a.p_player)
+    return { data: n?.moniker ? [n.first_name, n.last_name].filter(Boolean).join(' ') || null : null, error: null }
+  },
   set_moniker(a) {
     const n = db.player_names.find((x) => x.player_id === me)
     if (db.players.some((p) => p.id !== me && p.display_name.toLowerCase() === a.p_moniker.toLowerCase())) return fail(`Someone in the pool already goes by ${a.p_moniker}. Pick another moniker.`)

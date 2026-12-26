@@ -32,6 +32,7 @@ import '../r8.css'
 import '../rowbets.css'
 import { useChet, type Chet } from '../chet'
 import { BustedCard, ChetDesk, MemberCard } from '../chetUi'
+import { RealName } from '../names'
 import { BusterProvider, PName, TicketKey, YouVsBuster } from '../buster'
 
 export default function Standings({ data, me }: { data: PoolData; me: Player }) {
@@ -380,9 +381,10 @@ function Ranges({ rows, looks, me, open, setOpen, game, ctl, view, filt }: {
               <span className={'chev' + (isOpen ? ' up' : '')} aria-hidden="true" />
             </div>
             {isOpen && (o.bets.length === 0
-              ? <div className="wi-box">{r.display_name} has no bets on live games{idleFinish({ rows, bets: liveBets, games: liveGames, o })}.</div>
+              ? <div className="wi-box"><RealName id={r.player_id} />{r.display_name} has no bets on live games{idleFinish({ rows, bets: liveBets, games: liveGames, o })}.</div>
               : (
                 <div className="wi-box live">
+                  <RealName id={r.player_id} />
                   <div className="wi-tbl wi-tbl-head"><span>Live bet</span><span>Riding</span><span>Wins</span><span>Loses</span></div>
                   {mergeBets(o.bets).map((b) => {
                     const g = game(b.game_id)
@@ -458,6 +460,7 @@ function EndedNow({ rows, games, bets, me, scores, open, setOpen, ctl, view, fil
             </div>
             {isOpen && (
               <div className="ls-bets">
+                <RealName id={r.player_id} />
                 {theirs.length === 0 && <span className="muted">No bets on the games in progress.</span>}
                 {theirs.map((b) => {
                   const g = games.find((x) => x.id === b.game_id)
@@ -722,6 +725,7 @@ function Quiet({ rows, games, rounds, myBets, me, now, chet, players }: {
                 </tr>
                 {isOpen && (
                   <tr className="rb-bets"><td colSpan={4}>
+                    <RealName id={r.player_id} />
                     {allBets ? <PlayerBets id={r.player_id} isMe={isMe} bets={seen} game={gameOf} scores={noScores} now={now} /> : <p className="muted small log-none">Loading bets…</p>}
                   </td></tr>
                 )}
