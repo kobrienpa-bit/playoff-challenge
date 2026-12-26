@@ -50,6 +50,15 @@ export default function App() {
   return <Signed session={session} />
 }
 
+/** True only when the database says this email is neither a player nor invited. No answer (an error, a slow
+ *  connection, too many tries) counts as fine, so a hiccup here never keeps a player from getting their link. */
+async function notInPool(email: string): Promise<boolean> {
+  try {
+    const { data } = await supabase.rpc('email_in_pool', { p_email: email }).abortSignal(AbortSignal.timeout(5000))
+    return data === false
+  } catch { return false }
+}
+
 function SignIn() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
@@ -61,8 +70,14 @@ function SignIn() {
     e.preventDefault()
     setBusy(true)
     setErr('')
+    const addr = email.trim().toLowerCase()
+    if (await notInPool(addr)) {
+      setBusy(false)
+      setErr(`${addr} isn't in the pool. Check the spelling, or ask Kevin to add you.`)
+      return
+    }
     const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
+      email: addr,
       options: { emailRedirectTo: window.location.origin },
     })
     setBusy(false)
@@ -91,15 +106,15 @@ function SignIn() {
             <input inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the email" value={code}
               onChange={(e) => setCode(e.target.value)} aria-label="Code from the email" />
             <button className="primary" disabled={busy || code.replace(/\D/g, '').length < 6}>{busy ? 'Checking…' : 'Sign in with the code'}</button>
-            {err && <p className="error">{err}</p>}
+            {err && <p className="error" role="alert">{err}</p>}
             <button type="button" className="linkish" onClick={() => { setSent(false); setCode(''); setErr('') }}>Wrong email? Send a new one</button>
           </form>
         ) : (
           <form onSubmit={send}>
             <p className="muted">Enter the email Kevin has on file. We'll email you a link to sign in, no password needed.</p>
-            <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr('') }} />
             <button className="primary" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
-            {err && <p className="error">{err}</p>}
+            {err && <p className="error" role="alert">{err}</p>}
           </form>
         )}
       </div>
