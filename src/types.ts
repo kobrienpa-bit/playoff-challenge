@@ -15,6 +15,8 @@ export type Game = {
   away_team: string
   home_team: string
   kickoff: string
+  /** False once a commissioner sets the kickoff by hand: the schedule feed then leaves it alone. */
+  kickoff_auto?: boolean
   spread: number | null
   total: number | null
   status: GameStatus

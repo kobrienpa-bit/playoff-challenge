@@ -126,6 +126,7 @@ function Games({ data, act, blocked }: Props) {
           <label>Away team<input required value={away} onChange={(e) => setAway(e.target.value)} placeholder="Packers" /></label>
           <label>Home team<input required value={home} onChange={(e) => setHome(e.target.value)} placeholder="Eagles" /></label>
           <KickoffPicker value={kickoff} onChange={setKickoff} />
+          <p className="muted small">Close is fine. Once the game is added, the app corrects the time from the NFL schedule.</p>
           <SpreadInput away={away} home={home} value={spread} onChange={setSpread} />
           <label>Over/under<input inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="45.5" /></label>
           <button className="primary" disabled={!kickoff}>Add game</button>
@@ -162,6 +163,8 @@ function GameRow({ g, act, blocked, rounds }: { g: Game; act: Act; blocked: bool
   const [spread, setSpread] = useState(String(g.spread ?? ''))
   const [total, setTotal] = useState(String(g.total ?? ''))
   const [kickoff, setKickoff] = useState(toLocalInput(g.kickoff))
+  // The schedule feed can move a kickoff while this page is open. Show the new time, so an old one can't be saved over it.
+  useEffect(() => setKickoff(toLocalInput(g.kickoff)), [g.kickoff])
   const [away, setAway] = useState(String(g.away_score ?? ''))
   const [home, setHome] = useState(String(g.home_score ?? ''))
   const [scoring, setScoring] = useState(false)
@@ -299,6 +302,11 @@ function GameRow({ g, act, blocked, rounds }: { g: Game; act: Act; blocked: bool
             <KickoffPicker value={kickoff} onChange={setKickoff} />
             <button disabled={!kickoffChanged} onClick={() => act(() => supabase.from('games').update({ kickoff: new Date(kickoff).toISOString() }).eq('id', g.id), `Kickoff for ${matchup(g)} moved to ${kickoffText(new Date(kickoff).toISOString())}.`)}>Save kickoff</button>
           </div>
+          {!hasStarted(g) && (g.kickoff_auto === false ? (
+            <p className="muted small">You set this kickoff by hand, so schedule changes won't move it.{' '}
+              <button className="link" onClick={() => act(() => supabase.from('games').update({ kickoff_auto: true }).eq('id', g.id), `${matchup(g)} follows the NFL schedule again. If the time is different, it changes in a minute or two.`)}>Follow the schedule</button>
+            </p>
+          ) : <p className="muted small">If the game is delayed or moved, this updates by itself. Saving your own time turns that off for this game.</p>)}
           <div className="row wrap">
             <label>Round
               <select value={roundId} onChange={(e) => setRoundId(Number(e.target.value))}>
