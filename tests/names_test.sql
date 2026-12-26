@@ -27,7 +27,7 @@ select pg_temp.eq('no pending invites left', (select count(*) from invites where
 set role authenticated;
 select pg_temp.as_user('b');
 select pg_temp.eq('sees only own real name', (select string_agg(first_name, ',') from player_names), 'Pat');
-select pg_temp.eq('shown names', (select string_agg(display_name, ',' order by display_name) from players), 'Al bot,KOB,Pat Smith,Slick');
+select pg_temp.eq('shown names', (select string_agg(display_name, ',' order by display_name) from players), 'Al bot,KOB,Pat S,Slick');
 select pg_temp.eq('no invites for players', (select count(*) from invites), 0::bigint);
 select pg_temp.eq('set moniker', set_moniker('  The   Closer '), 'The Closer');
 select pg_temp.eq('standings use it', (select count(*) from get_standings() where display_name = 'The Closer'), 1::bigint);
@@ -36,10 +36,10 @@ select pg_temp.fails('reserved', $q$select set_moniker('Chet')$q$);
 select pg_temp.fails('too long', $q$select set_moniker('abcdefghijklmnopqrstu')$q$);
 select pg_temp.fails('at sign', $q$select set_moniker('@everyone')$q$);
 select pg_temp.eq('same again is fine', set_moniker('the closer'), 'the closer');
-select pg_temp.eq('clear goes back to real name', set_moniker(''), 'Pat Smith');
+select pg_temp.eq('clear goes back to first name and initial', set_moniker(''), 'Pat S');
 update player_names set first_name = 'Hacked';
 update players set display_name = 'Hacked';
-select pg_temp.eq('cannot edit real name directly', (select display_name from players where id = auth.uid()), 'Pat Smith');
+select pg_temp.eq('cannot edit real name directly', (select display_name from players where id = auth.uid()), 'Pat S');
 select pg_temp.fails('insert name row', $q$insert into player_names (player_id, moniker) values ('00000000-0000-0000-0000-00000000000f', 'Boo')$q$);
 
 select pg_temp.as_user('a');

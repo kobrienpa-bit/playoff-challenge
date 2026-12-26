@@ -548,7 +548,7 @@ function Players({ data, act, meId, setMsg, players, names }: Props & { players:
           <label className="check wide"><input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} /> Email them an invite</label>
           <button className="primary wide">Invite</button>
         </form>
-        <p className="muted small">Other players see the moniker, and can tap the player to see the real name. Without a moniker, they see the first and last name. Players can change their moniker on My bets.</p>
+        <p className="muted small">Other players see the moniker, and can tap the player to see the real name. Without a moniker, they see the first name and last initial. Players can change their moniker on My bets.</p>
         <p className="muted small">Invited people sign in on the app with that email. Nobody else can get in. The invite email has a link to the app and tells them which email to sign in with.</p>
         <ul className="list">
           {invites.filter((i) => !i.player_id).map((i) => (
@@ -577,7 +577,7 @@ function Players({ data, act, meId, setMsg, players, names }: Props & { players:
               <Fragment key={p.id}>
               <tr>
                 <td>{p.display_name}
-                  {names.get(p.id)?.moniker && <span className="muted small nm-real">{fullName(names.get(p.id)) || 'No real name yet'}</span>}
+                  {names.has(p.id) && fullName(names.get(p.id)) !== p.display_name && <span className="muted small nm-real">{fullName(names.get(p.id)) || 'No real name yet'}</span>}
                   {!p.is_bot && <button className="link small" aria-label={`Edit ${p.display_name}'s names`} aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>edit</button>}</td>
                 <td><label className="cb"><input type="checkbox" aria-label={`${p.display_name} paid`} checked={p.paid} onChange={(e) => act(() => supabase.from('players').update({ paid: e.target.checked }).eq('id', p.id))} /></label></td>
                 <td><label className="cb"><input type="checkbox" aria-label={`${p.display_name} is a commissioner`} checked={p.is_admin} onChange={async (e) => {

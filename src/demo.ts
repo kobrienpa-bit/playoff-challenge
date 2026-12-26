@@ -126,14 +126,14 @@ function placeBet(pid: string, gameId: number, type: string, pick: string, amoun
 
 const showName = (n: Row) => {
   const p = db.players.find((x) => x.id === n.player_id)!
-  p.display_name = n.moniker || [n.first_name, n.last_name].filter(Boolean).join(' ')
+  p.display_name = n.moniker || [n.first_name, n.last_name?.charAt(0)].filter(Boolean).join(' ')
   return p.display_name
 }
 
 const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
   real_name(a) {
     const n = db.player_names.find((x) => x.player_id === a.p_player)
-    return { data: n?.moniker ? [n.first_name, n.last_name].filter(Boolean).join(' ') || null : null, error: null }
+    return { data: n ? [n.first_name, n.last_name].filter(Boolean).join(' ') || null : null, error: null }
   },
   set_moniker(a) {
     const n = db.player_names.find((x) => x.player_id === me)

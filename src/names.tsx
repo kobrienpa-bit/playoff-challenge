@@ -4,7 +4,7 @@ import type { PoolData } from './data'
 import type { Player } from './types'
 import './names.css'
 
-/* A player's display_name is the one name everyone sees: the moniker, or the real name if there isn't one.
+/* A player's display_name is the one name everyone sees: the moniker, or first name and last initial without one.
    Real names sit in player_names, which only commissioners and the player can read. Other players get one name
    at a time, by tapping someone (real_name). Chet, Buster, recaps and alerts use the moniker only. */
 
@@ -12,11 +12,13 @@ export type PlayerName = { player_id: string; first_name: string | null; last_na
 
 export const MONIKER_MAX = 20
 export const fullName = (n?: { first_name?: string | null; last_name?: string | null } | null) => [n?.first_name, n?.last_name].filter(Boolean).join(' ')
+/** What a player without a moniker goes by. The database adds letters when two players would look the same. */
+export const shortName = (n?: { first_name?: string | null; last_name?: string | null } | null) => [n?.first_name, n?.first_name ? n?.last_name?.charAt(0) : n?.last_name].filter(Boolean).join(' ')
 
 // Names already looked up, so opening the same player again shows it at once.
 const seenNames = new Map<string, string | null>()
 
-/** Who is behind a moniker, looked up when you tap the player. Shows nothing without a moniker or a real name on file. */
+/** A player's full real name, looked up when you tap the player. Shows nothing when there's none on file. */
 export function RealName({ id }: { id: string }) {
   const [real, setReal] = useState(seenNames.get(id) ?? null)
   useEffect(() => {
@@ -64,16 +66,16 @@ export function MonikerSettings({ me, onSaved }: { me: Player; onSaved: () => Pr
         setBusy(false)
       }}>
         <input aria-labelledby="moniker-h" maxLength={MONIKER_MAX} value={text} autoComplete="off"
-          placeholder={real || 'Pick a moniker'} onChange={(e) => { setText(e.target.value); setMsg(null) }} />
+          placeholder={shortName(mine) || 'Pick a moniker'} onChange={(e) => { setText(e.target.value); setMsg(null) }} />
         <button className="primary" disabled={busy || next === (mine?.moniker ?? '')}>{busy ? 'Saving…' : 'Save'}</button>
       </form>
       {msg && <p className={msg.ok ? 'small up' : 'error small'} role="status">{msg.text}</p>}
-      {real && <p className="muted small">Leave it blank to go by your real name, {real}. With a moniker, other players can still see your real name by tapping you on Standings or in Table Talk.</p>}
+      {real && <p className="muted small">Leave it blank to go by {shortName(mine)}. Either way, other players can see your real name, {real}, by tapping you on Standings or in Table Talk.</p>}
     </section>
   )
 }
 
-/** For Admin: everyone's real name, and the pool data with real names added after monikers, like "Slick (Sam Jones)". */
+/** For Admin: everyone's real name, and the pool data with full names: "Slick (Sam Jones)", or "Sam Jones" without a moniker. */
 export function useRealNames(data: PoolData) {
   const [names, setNames] = useState<Map<string, PlayerName>>(new Map())
   useEffect(() => {
@@ -85,7 +87,7 @@ export function useRealNames(data: PoolData) {
     ...data,
     players: data.players.map((p) => {
       const n = names.get(p.id), real = fullName(n)
-      return n?.moniker && real ? { ...p, display_name: `${p.display_name} (${real})` } : p
+      return real ? { ...p, display_name: n?.moniker ? `${n.moniker} (${real})` : real } : p
     }),
   }), [data, names])
   return { names, named }
