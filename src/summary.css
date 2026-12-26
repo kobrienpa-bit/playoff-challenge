@@ -1,0 +1,9 @@
+.wi-story h2 { margin-bottom: .5rem; }
+.wi-story ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; font-size: .92rem; }
+.wi-min h2 { margin-bottom: .35rem; }
+.wi-min p { margin: 0; font-size: .92rem; }
+.wi-min.due { border-color: #e9a23b; background: #fffaf0; }
+.wi-by { margin: .6rem 0 0; }
+.try-toggle { display: flex; justify-content: space-between; align-items: center; gap: .5rem; width: 100%; min-height: 44px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wi-rank { width: 2rem; }

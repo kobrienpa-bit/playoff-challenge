@@ -1,0 +1,150 @@
+/* Vegas Sportsbook skin. Only restyles: same markup, same features. On while <html data-theme="vegas"> (set in main.tsx). */
+
+/* ---------- Shared dark-surface base for the dark skins ---------- */
+[data-theme=vegas] {
+  color-scheme: dark;
+}
+[data-theme=vegas] body { background: var(--bg); color: var(--ink); }
+/* Kept as separate low-weight groups so "selected" styles (.on, aria-pressed) still win over them. */
+[data-theme=vegas] :is(input, select, textarea, button) { background: var(--card); color: var(--ink); border-color: var(--line); }
+[data-theme=vegas] :is(.chip, .modal, .sheet, .sheet-head, .sc-card, .wi-box.live, .lb-view select) { background: var(--card); color: var(--ink); border-color: var(--line); }
+[data-theme=vegas] .wi-row.me :is(.wi-box.live, .wi-box.best) { background: var(--card); color: var(--ink); border-color: var(--line); }
+/* Anything picked or switched on: bright green with dark text, so it can't be missed. */
+[data-theme=vegas] :is(.pick.on, .chip.on, .seg button.on, .live-seg button.on, .wi-quick button[aria-pressed='true']) {
+  background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 0 12px rgba(43,255,136,.45); font-weight: 700;
+}
+/* Bottom menu bar, "neon lit": the current page's tab glows green with a lit bar along its top edge. */
+[data-theme=vegas] nav.tabbar { background: linear-gradient(180deg,#0c0f14,#050608); border-top: 1px solid rgba(255,196,61,.33); box-shadow: 0 -1px 0 rgba(255,196,61,.25), 0 -8px 24px rgba(0,0,0,.6); }
+[data-theme=vegas] nav.tabbar button { position: relative; background: transparent; color: #7f8a97; border: 0; box-shadow: none; transition: color .15s, background .15s; }
+[data-theme=vegas] nav.tabbar button svg { transition: filter .15s; }
+[data-theme=vegas] nav.tabbar button.on { color: #2bff88; background: linear-gradient(180deg, rgba(43,255,136,.16), rgba(43,255,136,0) 80%); font-weight: 700; text-shadow: 0 0 8px rgba(43,255,136,.7); }
+[data-theme=vegas] nav.tabbar button.on svg { filter: drop-shadow(0 0 5px rgba(43,255,136,.9)); }
+[data-theme=vegas] nav.tabbar button.on::before { content: ''; position: absolute; top: -4px; left: 22%; right: 22%; height: 3px; border-radius: 0 0 4px 4px; background: #2bff88; box-shadow: 0 0 10px 2px rgba(43,255,136,.8); }
+@media (min-width: 700px) {
+  [data-theme=vegas] nav.tabbar { border-top: 0; border-bottom: 1px solid rgba(255,196,61,.33); box-shadow: none; }
+  [data-theme=vegas] nav.tabbar button.on::before { top: auto; bottom: -1px; border-radius: 4px 4px 0 0; }
+}
+[data-theme=vegas] .seg { background: var(--panel); }
+[data-theme=vegas] .seg button { background: transparent; color: var(--muted); }
+[data-theme=vegas] .seg button.on { background: var(--accent); color: var(--on-accent); }
+[data-theme=vegas] :is(.lo-cell, .wb-col, .log-pbets, .ng-wait, .wi-case-pill.other) { background: var(--panel); color: var(--ink); }
+[data-theme=vegas] .lo-cell.win { background: var(--accent-soft); }
+[data-theme=vegas] :is(.lo-cell.lose, .wi-box.worst, .wi-case.worst, .wi-case-pill.worst, .wb-col.lost) { background: var(--warn-soft); color: var(--ink); }
+[data-theme=vegas] .lo-cell.win .lo-lbl { color: var(--accent); }
+[data-theme=vegas] .lo-cell.lose .lo-lbl { color: var(--warn); }
+[data-theme=vegas] .lo-place { color: var(--ink); }
+[data-theme=vegas] :is(.st-final, .st-locked, .ls-stamp.late, .wi-min.due, .tug-you) { background: var(--panel); color: var(--ink); }
+[data-theme=vegas] .tug-you { background: #fff; color: #111; }
+[data-theme=vegas] :is(.ls-chip) { background: var(--panel); color: var(--ink); }
+[data-theme=vegas] .ls-chip.w { background: var(--accent-soft); color: var(--accent); }
+[data-theme=vegas] .ls-chip.l { background: var(--bad-soft); color: var(--bad); }
+[data-theme=vegas] :is(.ls-lines span) { background: var(--panel); color: var(--ink); }
+[data-theme=vegas] :is(.lb-mine) { background: var(--panel); }
+[data-theme=vegas] .wi-row.me, [data-theme=vegas] .ls-row.me,
+[data-theme=vegas] .board tr.me td, [data-theme=vegas] .wi-proj.me { background: var(--accent-soft); }
+[data-theme=vegas] .wi-track { background: var(--line); }
+[data-theme=vegas] .wi-now { background: var(--ink); }
+[data-theme=vegas] .board th { color: var(--muted); }
+[data-theme=vegas] .tie-div { color: var(--muted); }
+[data-theme=vegas] .sc-dots button::after { background: var(--line); }
+[data-theme=vegas] .sc-dots button[aria-current="true"]::after { background: var(--accent); }
+[data-theme=vegas] .pick.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+[data-theme=vegas] button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+[data-theme=vegas] .sc-card.night h3, [data-theme=vegas] .sc-card h3 { color: var(--ink); }
+
+/* =========================================================
+   1. VEGAS SPORTSBOOK: black glass, LED odds board, neon green + gold
+   ========================================================= */
+[data-theme=vegas] {
+  --bg: #07090c; --card: #11151b; --panel: #1a2029; --ink: #f2f4f7; --muted: #9aa6b4; --line: #2a323d;
+  --brand: #050608; --accent: #2bff88; --accent-soft: rgba(43,255,136,.12); --on-accent: #04120a;
+  --bad: #ff4d5e; --bad-soft: rgba(255,77,94,.14); --warn: #ffc43d; --warn-soft: rgba(255,196,61,.13);
+  font-family: 'Oswald', system-ui, sans-serif; letter-spacing: .01em;
+}
+[data-theme=vegas] body {
+  background: radial-gradient(1200px 500px at 50% -200px, rgba(255,196,61,.14), transparent 70%), #07090c;
+}
+[data-theme=vegas] header {
+  background: linear-gradient(180deg, #121620, #07090c); border-bottom: 2px solid #ffc43d;
+  box-shadow: 0 0 24px rgba(255,196,61,.35);
+}
+[data-theme=vegas] .wm-bottom { font-family: 'Bungee', sans-serif; font-size: 1.15rem; color: #ffc43d; text-shadow: 0 0 10px rgba(255,196,61,.7); letter-spacing: .02em; }
+[data-theme=vegas] .wm-top { color: #2bff88; letter-spacing: .35em; text-shadow: 0 0 8px rgba(43,255,136,.7); opacity: 1; }
+[data-theme=vegas] .card { border-color: #2a323d; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 6px 22px rgba(0,0,0,.45); }
+[data-theme=vegas] h2 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 1.05rem; letter-spacing: .03em; color: #ffc43d; }
+[data-theme=vegas] :is(.wi-bank, .lo-cell b, .board td.num, .pin-bank, .lb-line b, .wb-row b) {
+  font-family: 'Share Tech Mono', ui-monospace, monospace; color: #2bff88; text-shadow: 0 0 6px rgba(43,255,136,.55);
+}
+[data-theme=vegas] .lb-line b { color: #ffc43d; text-shadow: 0 0 6px rgba(255,196,61,.5); font-size: 1.05rem; }
+[data-theme=vegas] .live-chip { color: #ff4d5e; text-shadow: 0 0 8px rgba(255,77,94,.8); }
+[data-theme=vegas] .live-bar { border: 1px solid #ffc43d; box-shadow: 0 0 0 1px rgba(255,196,61,.25), 0 0 30px rgba(255,196,61,.15); }
+[data-theme=vegas] .lo-cell.now { box-shadow: inset 3px 0 0 #2bff88; }
+[data-theme=vegas] .wi-win { background: #2bff88; box-shadow: 0 0 6px #2bff88; }
+[data-theme=vegas] .wi-lose { background: #ff4d5e; }
+[data-theme=vegas] .k-win { background: #2bff88; } [data-theme=vegas] .k-lose { background: #ff4d5e; }
+
+/* ---- The Wire (storylines ticker) and The Action (money split) ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---- The wire ---- */
+.wire { display: block; width: 100%; min-width: 0; contain: inline-size; margin: 0 0 .75rem; border-radius: 12px; background: #050608; border: 1px solid #3a2f12; box-shadow: 0 0 0 1px rgba(255,196,61,.15), 0 0 18px rgba(255,196,61,.12); overflow: hidden; }
+.wr-bar { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 48px; padding: 0 .7rem; cursor: pointer; }
+.wr-bar:focus-visible { outline: 2px solid #ffc43d; outline-offset: -2px; }
+.wr-lbl { flex: none; display: flex; align-items: center; gap: .4rem; font: 400 .78rem 'Bungee', sans-serif; color: #ffc43d; text-shadow: 0 0 8px rgba(255,196,61,.6); }
+.wr-new { font: 700 .66rem 'Oswald', sans-serif; letter-spacing: .04em; background: #ff2e45; color: #fff; padding: .1rem .4rem; border-radius: 99px; box-shadow: 0 0 10px rgba(255,46,69,.8); animation: wrpulse 1.6s ease-in-out infinite; }
+.wr-win { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); border-left: 1px solid #2a323d; padding-left: .5rem; }
+.wr-run { display: inline-block; animation: wrrun 22s linear infinite; }
+.wr-item { font: 500 .92rem 'Share Tech Mono', monospace; color: #2bff88; text-shadow: 0 0 6px rgba(43,255,136,.55); margin-right: 2.2rem; text-transform: uppercase; }
+.wr-tag { font: 700 .66rem 'Oswald', sans-serif; letter-spacing: .05em; padding: .08rem .35rem; border-radius: 4px; margin-right: .45rem; vertical-align: 1px; text-shadow: none; }
+.wr-tag.gold { background: #ffc43d; color: #1b1200; }
+.wr-tag.red { background: #ff4d5e; color: #fff; }
+.wr-tag.green { background: #2bff88; color: #04120a; }
+.wr-tag.blue { background: #3d8bff; color: #fff; }
+.wr-bar:disabled { cursor: default; opacity: 1; }
+.wr-wait { color: #9aa6b4; text-shadow: none; text-transform: none; }
+.wr-chev { flex: none; color: #ffc43d; font-size: .9rem; }
+.wr-body { display: block; width: 100%; list-style: none; margin: 0; padding: 0 .8rem .3rem; border-top: 1px solid #2a323d; max-height: calc(50vh - 52px); max-height: calc(50dvh - 52px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.wr-body li { padding: .65rem 0; border-bottom: 1px solid #1c222b; }
+.wr-body li:last-child { border-bottom: 0; }
+.wr-body b { color: #ffc43d; font-size: 1rem; }
+.wr-body p { margin: .25rem 0 0; color: #d6dde5; font-size: .95rem; line-height: 1.4; }
+@keyframes wrrun { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes wrpulse { 50% { box-shadow: 0 0 2px rgba(255,46,69,.4) } }
+@media (prefers-reduced-motion: reduce) { .wr-run, .wr-new { animation: none } .wr-win { white-space: normal; } }
+
+/* ---- Who A: the action board ---- */
+.wa { all: unset; box-sizing: border-box; display: block; width: 100%; margin-top: .7rem; padding: .7rem .75rem .55rem; border-radius: 10px; background: #050608; border: 1px solid #2a323d; cursor: pointer; }
+.wa:focus-visible { outline: 2px solid #ffc43d; }
+.wa-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .45rem; }
+.wa-head b { font: 400 .8rem 'Bungee', sans-serif; color: #ffc43d; }
+.wa-head span { font-size: .8rem; color: #9aa6b4; }
+.wa-line { margin: .45rem 0 .55rem; }
+.wa-lbls { display: flex; justify-content: space-between; gap: .5rem; font-size: .82rem; color: #c9d2dc; }
+.wa-lbls .me { color: #fff; font-weight: 600; }
+.wa-lbls i { font: normal 700 .6rem 'Oswald', sans-serif; background: #ffc43d; color: #1b1200; padding: 0 .3rem; border-radius: 3px; margin: 0 .3rem; vertical-align: 1px; }
+.wa-row { display: grid; grid-template-columns: 2.6rem 1fr 2.6rem; align-items: center; gap: .4rem; }
+.wa-row b { font: 400 1rem 'Share Tech Mono', monospace; color: #2bff88; text-shadow: 0 0 6px rgba(43,255,136,.5); }
+.wa-row b.r { color: #ff7a88; text-align: right; text-shadow: none; }
+.wa-bar { height: 8px; border-radius: 99px; background: #ff4d5e; overflow: hidden; }
+.wa-bar span { display: block; height: 100%; background: #2bff88; box-shadow: 0 0 8px rgba(43,255,136,.6); }
+.wa-foot { margin-top: .5rem; padding-top: .45rem; border-top: 1px solid #2a323d; display: flex; justify-content: space-between; font-weight: 600; color: #ffc43d; min-height: 28px; align-items: center; }
+
+.wa-game { display: block; margin: .5rem 0 -.1rem; font-size: .78rem; font-weight: 600; color: #9aa6b4; text-transform: uppercase; letter-spacing: .04em; }
+.wa-head, .wa-lbls, .wa-row, .wa-foot, .wa-line { display: flex; }
+.wa-line { flex-direction: column; }
+.wa-row { display: grid; }
+.wa-bar span { display: block; }
+[data-theme=vegas] :is(.wire .wr-bar, .wa) { background: #050608; color: var(--ink); border-color: #2a323d; }
+[data-theme=vegas] .wi-quick .wi-worst[aria-pressed='true'] { background: var(--bad); border-color: var(--bad); color: #fff; box-shadow: 0 0 12px rgba(255,77,94,.45); }
+
+/* KOB's: a pink neon script sign tilted over the wordmark, to the left of PLAYOFF and just above CHALLENGE. It buzzes every few seconds. */
+.wm-text { position: relative; }
+.wm-kob { position: absolute; z-index: 2; left: -4px; top: -.15em; transform: rotate(-9deg); transform-origin: left center; white-space: nowrap; text-transform: none; letter-spacing: 0; line-height: 1;
+  font: 400 21px 'Yellowtail', cursive; color: #ffd6ea; text-shadow: 0 0 2px #fff, 0 0 6px #ff2e9a, 0 0 14px #ff2e9a, 0 0 28px #ff2e9a; animation: kob-buzz 6s infinite; }
+.wm-top { padding-left: 5.6em; margin-bottom: .2em; }
+@keyframes kob-buzz { 0%, 7%, 9%, 11%, 13%, 100% { opacity: 1 } 8%, 10%, 12% { opacity: .2; text-shadow: none } }
+@media (prefers-reduced-motion: reduce) { .wm-kob { animation: none; } }
+/* Best case pill: bright text on green tint (was dark green on dark, looked disabled) */
+[data-theme=vegas] .wi-case-pill.best { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(43,255,136,.35); }
+[data-theme=vegas] .wi-case-pill.best b { color: var(--accent); }
+[data-theme=vegas] .wi-case-pill .wi-case-note { opacity: .9; }

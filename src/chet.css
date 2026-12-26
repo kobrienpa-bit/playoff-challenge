@@ -1,0 +1,83 @@
+/* Chet the cashier (chet.tsx, recap.tsx, wire.tsx). Builds on recap.css's cage, slot and paper. */
+.chet-face { flex: none; display: block }
+.rc .chet-ids { display: flex; flex-direction: column; min-width: 0; gap: 1px }
+.chet-badge { margin-left: auto; flex: none; font: 700 11px Oswald, system-ui, sans-serif; border-radius: 99px; padding: 2px 8px }
+.chet-badge.gold { background: #ffc43d; color: #1a1000 }
+.chet-badge + .chev { margin-left: 0 }
+
+/* The peek sits in a short window so it can feed out and back in while nudging. */
+.chet-peekwrap { overflow: hidden }
+.rc.nudge .rc-peek { animation: chet-bob 2.4s infinite; transition: none }
+.rc.nudge .rc-mouth { animation: chet-glow 2.4s infinite }
+@keyframes chet-bob {
+  0% { transform: translateY(-78%); animation-timing-function: steps(6, end) }
+  40% { transform: translateY(0) }
+  62% { transform: translateY(0); animation-timing-function: cubic-bezier(.6, 0, .9, .3) }
+  74%, 100% { transform: translateY(-78%) }
+}
+@keyframes chet-glow { 0%, 40% { box-shadow: inset 0 2px 3px rgba(0, 0, 0, .9), 0 0 12px 3px rgba(255, 196, 61, .7) } 62%, 100% { box-shadow: inset 0 2px 3px rgba(0, 0, 0, .9) } }
+.chet-hint {
+  all: unset; box-sizing: border-box; display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%;
+  min-height: 40px; cursor: pointer; font: 700 12px Oswald, system-ui, sans-serif; letter-spacing: .1em; color: #ffc43d;
+  animation: chet-hint 1.2s ease-in-out infinite;
+}
+@keyframes chet-hint { 50% { transform: translateY(-4px) } }
+
+.rc-paper .chet-p { margin: 0 0 6px; font-size: 13.5px; color: #333 }
+.rc-paper .chet-s { margin: 0 0 6px; font-size: 12.5px; color: #444 }
+.rc-paper .chet-you { margin: 10px 0 0; padding: 8px 10px; background: #fff1cc; border-radius: 6px; font-size: 13px; color: #3a2a00 }
+.chet-desk-h { font-weight: 700; font-size: 12px; letter-spacing: .08em; margin: 2px 0 6px }
+.chet-in { display: grid; gap: 2px; padding: 6px 0; border-bottom: 1px dashed #bbb }
+.chet-in b { font-size: 14px }
+.chet-in > span { font-size: 13px; color: #333 }
+.chet-scrawl { font: 600 21px/1.1 Caveat, 'Comic Sans MS', cursive; color: #1d4fbf; margin-top: 12px; transform: rotate(-2deg) }
+.rc-tips { color: #444 }
+
+/* Member card and busted card (private). */
+.card.chet-card, [data-theme=vegas] .card.chet-card { background: linear-gradient(#2a2f37, #14171c); border: 2px solid #3a404a; border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; color: #e8edf3 }
+.chet-eyebrow { font: 700 11px Oswald, system-ui, sans-serif; letter-spacing: .12em; color: #9aa6b4 }
+.chet-card-top { display: flex; gap: 12px; align-items: center }
+.chet-member { font: 400 18px Bungee, system-ui, sans-serif; color: #ffc43d }
+.chet-credit { font: 600 11.5px Oswald, system-ui, sans-serif; letter-spacing: .06em; color: #c9d2dc }
+.chet-quote { margin: 0; font: 14px/1.45 'Share Tech Mono', ui-monospace, monospace; background: #0b0d11; color: #e8edf3; border-radius: 10px; padding: 10px 12px }
+.chet-take { justify-self: start; min-height: 44px }
+.card.chet-bust, [data-theme=vegas] .card.chet-bust { background: #2a0a0e; border: 1px solid #ff3b4a; border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; color: #ffd0d4 }
+.chet-bust b { font: 400 18px Bungee, system-ui, sans-serif; color: #ff6b76 }
+.chet-bust .chet-quote { background: none; padding: 0; color: #ffd0d4 }
+
+/* Chet's live strip (wire.tsx). */
+.wr-lbl .chet-face { width: 22px; height: 22px }
+
+@media (prefers-reduced-motion: reduce) {
+  .rc.nudge .rc-peek, .rc.nudge .rc-mouth, .chet-hint { animation: none }
+}
+
+/* Admin > Players: the per-player Chet cap, kept small so the row fits on a phone. */
+select.chet-cap { width: auto; min-width: 0; padding: 4px 6px; font-size: 13px }
+
+/* Member card as a gold casino players club card (chetUi.tsx MemberCard). */
+.pc-card { position: relative; aspect-ratio: 1.586; max-width: 420px; width: 100%; box-sizing: border-box; overflow: hidden; border-radius: 14px; padding: 14px 16px; color: #3a2808;
+  background: linear-gradient(120deg, #8a6a1f, #e9cc75 25%, #fff3c4 38%, #d9b75a 52%, #9b7522 75%, #e3c46c);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .18) }
+.pc-card::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 6px); pointer-events: none }
+.pc-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); animation: pc-shine 5s ease-in-out 1s infinite; pointer-events: none }
+@keyframes pc-shine { 0%, 70% { transform: translateX(-120%) } 100% { transform: translateX(120%) } }
+.pc-row { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px }
+.pc-club { font: 700 16px Oswald, system-ui, sans-serif; letter-spacing: .12em }
+.pc-lbl { font: 600 8px Oswald, system-ui, sans-serif; letter-spacing: .18em; opacity: .75 }
+.pc-logo { width: 34px; height: 34px; flex: none }
+.pc-mid { margin-top: 12px; align-items: center }
+.pc-chip { width: 40px; height: 30px; border-radius: 6px; position: relative; background: linear-gradient(135deg, #f6e3a1, #c9a24a 45%, #f3d98a 55%, #a9802e) }
+.pc-chip::after { content: ''; position: absolute; inset: 6px 8px; border: 1px solid rgba(80, 55, 10, .5); border-radius: 3px }
+.pc-tier { font: 700 11px Oswald, system-ui, sans-serif; letter-spacing: .2em; background: #3a2808; color: #f3d98a; padding: 3px 8px; border-radius: 99px }
+.pc-num, .pc-name { text-shadow: 0 1px 0 rgba(255, 255, 255, .35), 0 -1px 0 rgba(0, 0, 0, .45) }
+.pc-num { position: relative; font: 400 21px 'Share Tech Mono', ui-monospace, monospace; letter-spacing: .14em; margin-top: 10px }
+.pc-bot { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end }
+.pc-name { font: 700 17px Oswald, system-ui, sans-serif; letter-spacing: .12em }
+.pc-r { text-align: right }
+.pc-sig { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; font: 400 22px/1 Yellowtail, cursive; color: #ffc43d }
+@media (max-width: 360px) { .pc-num { font-size: 17px } .pc-club { font-size: 14px } }
+@media (prefers-reduced-motion: reduce) { .pc-card::after { animation: none } }
+
+/* Chet's open slip stops at about 60% of the screen and scrolls inside, so a long check-in desk never runs off the page. */
+.rc.chet.open .rc-clip { max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; justify-content: flex-start; scrollbar-width: thin; scrollbar-color: #ffc43d transparent }

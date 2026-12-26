@@ -1,0 +1,126 @@
+/* 50-player layout (Dec 14): slim live bar + sheet, story cards, leaderboard filter, pinned row. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Live bar */
+.live-bar .lb-games { list-style: none; margin: .35rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.live-bar .lb-games li { padding: .1rem 0; }
+.lb-line { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.lb-line b { font-variant-numeric: tabular-nums; }
+.lb-line .ls-clock { white-space: nowrap; }
+.live-bar .ls-lines { margin-top: .15rem; }
+.lb-who { margin-top: .6rem; width: 100%; display: flex; justify-content: space-between; align-items: center; font-weight: 600; min-height: 44px; }
+.lb-who span { font-size: 1.2rem; line-height: 1; color: var(--muted); }
+
+/* Bottom sheet */
+.sheet-back { overscroll-behavior: contain; position: fixed; inset: 0; z-index: 80; background: rgba(15, 20, 17, .45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { overscroll-behavior: contain; background: #fff; width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto; border-radius: 16px 16px 0 0;
+  padding: .4rem 1rem calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.2); animation: sheet-up .18s ease-out; }
+@keyframes sheet-up { from { transform: translateY(30px); opacity: .6; } }
+.sheet-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: .2rem auto .4rem; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -.4rem; background: #fff; padding: .3rem 0; z-index: 1; }
+.sheet-head h2 { margin: 0; }
+.sheet-head .link { font-weight: 700; min-height: 40px; }
+.sheet-game { padding: .5rem 0 .2rem; border-top: 1px solid var(--line); }
+.sheet-game h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.tally-who .me { font-weight: 700; }
+.tally-who .more, .log-side .more { padding: .35rem 0 .1rem; font-weight: 600; }
+.tug button.narrow b { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.tug button.narrow span { font-size: .72rem; white-space: nowrap; }
+.tug button.narrow .tug-you { display: none; }
+
+/* Story cards */
+.story-cards { margin: 0 0 1rem; }
+.sc-track { display: flex; align-items: flex-start; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+.sc-track::-webkit-scrollbar { display: none; }
+.sc-card { flex: 0 0 86%; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .7rem .85rem; }
+.sc-card h3 { margin: 0 0 .25rem; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sc-card p { margin: 0; font-size: .93rem; line-height: 1.4; }
+.sc-card.night { background: var(--accent-soft); border-color: transparent; box-shadow: inset 3px 0 0 var(--accent); }
+.sc-card.night h3 { color: #17603a; }
+.sc-dots { display: flex; justify-content: center; gap: 2px; margin-top: .3rem; }
+.sc-dots button { width: 24px; height: 24px; padding: 0; border: none; background: none; display: grid; place-items: center; min-height: 0; }
+.sc-dots button::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.sc-dots button[aria-current="true"]::after { background: var(--accent); }
+.story-cards .wi-by { text-align: center; margin: .1rem 0 0; }
+@media (min-width: 700px) { .sc-card { flex-basis: calc(50% - 4px); } }
+
+/* Leaderboard controls */
+.lb-ctl { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .2rem 0 .5rem; }
+.lb-filter button { padding: .4rem .6rem; min-height: 36px; white-space: nowrap; }
+.lb-view { margin-left: auto; }
+.lb-view select { padding: .45rem .5rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .88rem; min-height: 36px; }
+.lb-head h2 { margin-bottom: .2rem; }
+.lb-card .wi-legend { border-top: none; padding: 0; }
+button.wi-you.link-like { display: block; border: none; background: none; padding: .15rem 0; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.lb-showing { text-align: center; margin: .6rem 0 .2rem; }
+
+/* Compact rows: rank | name | bar | bankroll | chevron */
+.wi-row.compact { padding: .5rem .45rem; gap: .3rem; }
+.wi-row.compact .wi-top { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) 4.5rem 3.4rem 10px; align-items: center; gap: .45rem; }
+.wi-row.compact .wi-rank { width: auto; font-size: .85rem; }
+.wi-row.compact .wi-bar { margin: 0; }
+.wi-row.compact .wi-bank { text-align: right; }
+.wi-nobar { font-size: .7rem; text-align: center; white-space: nowrap; }
+.wi-row.dq .wi-top { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) 3.4rem; gap: .45rem; }
+.tie-div { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: .55rem .45rem .2rem; border-top: 1px solid var(--line); }
+.tie-div + .wi-row, .tie-div + .ls-row .wi-proj, .tie-div + .wi-proj { border-top: none; }
+
+/* Pinned "jump to me" row */
+.pin-me { position: fixed; z-index: 55; left: 50%; transform: translateX(-50%); bottom: calc(64px + env(safe-area-inset-bottom));
+  width: calc(100% - 1.5rem); max-width: 736px; display: grid; grid-template-columns: auto 2.2rem minmax(0, 1fr) auto; gap: .5rem; align-items: center;
+  background: var(--accent-soft); color: var(--ink); border: 1px solid #bfdcc9; border-radius: 12px; padding: .55rem .8rem;
+  box-shadow: 0 6px 18px rgba(0,0,0,.15), inset 3px 0 0 var(--accent); text-align: left; font: inherit; min-height: 48px; }
+.pin-jump { font-size: .75rem; font-weight: 800; color: var(--accent); white-space: nowrap; }
+.pin-rank { color: var(--muted); font-size: .88rem; }
+.pin-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 700px) { .pin-me { bottom: 1rem; } }
+/* Leave room so the last rows and the note can scroll clear of the pinned row. */
+.note { margin-bottom: 4.5rem; }
+/* The refresh bar sits above the pinned row when both show. */
+.update-bar { bottom: calc(124px + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { .update-bar { bottom: 4.6rem; } }
+
+/* Bet log */
+.log-search { width: 100%; margin: .2rem 0 .5rem; }
+.log-done summary { list-style: none; display: flex; align-items: center; gap: .6rem; cursor: pointer; padding: .2rem 0; }
+.log-done summary::-webkit-details-marker { display: none; }
+.log-done summary .log-game { margin: 0; flex: 1; }
+.log-done[open] summary .chev { transform: rotate(-135deg) translate(-2px, 0); }
+
+/* Story card headlines: one line, news style. */
+.sc-card h3 { font-size: .98rem; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: .3rem; }
+.sc-card.night h3 { color: #17603a; }
+
+/* Round 5 fixes (Dec 14). */
+.balance-why { margin: .35rem 0 0; }
+.closed-games summary { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.closed-games summary .riding { flex-basis: 100%; }
+.my-bank .balance { display: flex; justify-content: space-between; align-items: baseline; }
+.my-bank .balance b { font-size: 1.6rem; color: var(--accent); }
+.my-bank p { margin: .2rem 0 0; }
+.card .live-chip { margin-right: .5rem; }
+.my-round-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .9rem; margin: .8rem 0 .2rem; color: var(--ink); }
+.my-round summary { list-style: none; cursor: pointer; }
+.my-round summary::-webkit-details-marker { display: none; }
+.my-round summary .muted { margin-left: auto; }
+.my-round[open] summary .chev { transform: rotate(-135deg) translate(-2px, 0); }
+.group h3.log-game { color: var(--ink); }
+.log-done h3.log-game { color: var(--muted); }
+.log-player summary { list-style: none; display: flex; align-items: center; gap: .6rem; cursor: pointer; padding: .35rem 0; border-top: 1px solid var(--line); }
+.log-player summary::-webkit-details-marker { display: none; }
+.log-player summary .log-game { margin: 0; flex: 1; justify-content: flex-start; }
+.log-player[open] summary .chev { transform: rotate(-135deg) translate(-2px, 0); }
+.lean { display: grid; gap: .45rem; margin: .3rem 0 .4rem; }
+.lean-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
+.lean-bar .a { background: #2b3542; }
+.lean-bar .b { background: #8f9ba8; }
+.lean-lbl { display: flex; justify-content: space-between; gap: .5rem; margin-top: .15rem; }
+.sc-track { transition: height .2s ease; }
+@media (prefers-reduced-motion: reduce) { .sc-track { transition: none; } }
+.lb-headrow { align-items: center; gap: .5rem; }
+.lb-headrow .lb-view { margin-left: auto; }
+.lb-card > .wi-legend { padding: 0 0 .3rem; justify-content: flex-end; }
+.lb-mine { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .3rem; padding: .3rem .5rem; border-radius: 8px; background: var(--accent-soft); font-size: .9rem; }
+.sheet-more { display: block; margin: .2rem 0 .3rem; font-weight: 600; padding-left: 0; }
+.lb-filter { flex-wrap: nowrap; }
+.lb-filter button { padding: .4rem .3rem; flex: 1 1 auto; white-space: nowrap; font-size: .88rem; }

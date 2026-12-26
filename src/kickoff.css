@@ -1,0 +1,27 @@
+.kp { grid-column: 1 / -1; width: 100%; max-width: 420px; display: grid; gap: .4rem; }
+.kp-label { color: var(--muted); font-size: .85rem; margin-top: .2rem; }
+.kp-head { display: flex; justify-content: space-between; align-items: center; }
+.kp-head b { font-size: 1rem; }
+.kp-head button { width: 44px; height: 44px; padding: 0; font-size: 1.3rem; }
+.kp-head button:disabled { opacity: .35; }
+.kp-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+.kp-cal i { font-style: normal; color: var(--muted); font-size: .75rem; padding: 2px 0; }
+.kp-cal button { height: 42px; padding: 0; border-radius: 9px; border-color: transparent; background: transparent; font-size: 1rem; }
+.kp-cal button.wk { background: var(--panel, #eef1ec); }
+.kp-cal button.today { border-color: var(--line); }
+.kp-cal button:disabled { opacity: .3; cursor: default; }
+.kp-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.kp-chips button { min-height: 44px; border-radius: 99px; padding: 0 .9rem; }
+.kp-grid { border: 1px solid var(--line); border-radius: 12px; background: var(--panel, #eef1ec); padding: .6rem; display: grid; gap: .35rem; }
+.kp-row { display: grid; gap: .35rem; }
+.kp-row.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kp-row.two { grid-template-columns: 1fr 1fr; margin-top: .2rem; }
+.kp-row button { height: 42px; padding: 0; font-variant-numeric: tabular-nums; }
+.kp-done { min-height: 44px; font-weight: 600; }
+.kp-sum { padding: .5rem .7rem; border-radius: 9px; background: var(--panel, #eef1ec); font-size: .95rem; }
+.kp-sum b { color: var(--accent); }
+.kp button.on, [data-theme=vegas] .kp button.on { background: var(--accent); color: var(--on-accent, #fff); border-color: var(--accent); font-weight: 700; }
+[data-theme=vegas] .kp button.on { box-shadow: 0 0 10px rgba(43,255,136,.45); }
+[data-theme=vegas] .kp-cal button:not(.wk):not(.on) { background: transparent; border-color: transparent; }
+[data-theme=vegas] .kp-cal button.today:not(.on) { border-color: var(--line); }
+[data-theme=vegas] .kp-done { background: var(--gold, #ffc43d); color: #1a1200; border-color: transparent; }

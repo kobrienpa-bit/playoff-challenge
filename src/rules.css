@@ -1,0 +1,35 @@
+/* Rules tab (pages/Rules.tsx): a blinking neon House Rules sign over the posted rules. */
+.rules { display: grid; gap: .75rem }
+.card.rl-head, [data-theme=vegas] .card.rl-head {
+  text-align: center; background: radial-gradient(120% 140% at 50% 0%, #1d0a1c, #07060b 70%); border: 2px solid #ff4fae; border-radius: 14px; padding: 16px 14px 14px;
+  box-shadow: 0 0 6px #ff4fae, 0 0 18px rgba(255, 79, 174, .55), inset 0 0 12px rgba(255, 79, 174, .35); animation: rl-frame 7s infinite;
+}
+.rl-eye { font: 700 11px Oswald, system-ui, sans-serif; letter-spacing: .16em; color: #c8fbff; text-shadow: 0 0 4px #7ff6ff, 0 0 10px #18d6e6 }
+/* Neon tubes: glowing hot pink letters that flicker off and back on, and one letter that keeps buzzing. */
+.rl-head h1 {
+  margin: 6px 0 4px; font: 400 32px/1.1 Bungee, system-ui, sans-serif; letter-spacing: .04em; color: #ffe3f2;
+  -webkit-text-stroke: 1px #fff; text-shadow: 0 0 2px #fff, 0 0 6px #ff2e9a, 0 0 14px #ff2e9a, 0 0 28px #ff2e9a, 0 0 46px #ff2e9a;
+  animation: rl-blink 7s infinite;
+}
+.rl-head h1 .rl-buzz { animation: rl-buzz 2.3s infinite }
+.rl-head p { margin: 0; color: #e9d9c0; font-size: 14px }
+@keyframes rl-blink {
+  0%, 60%, 63%, 66%, 72%, 100% { opacity: 1 }
+  61%, 64%, 67%, 70% { opacity: .12; text-shadow: none }
+  71% { opacity: .5 }
+}
+@keyframes rl-buzz { 0%, 18%, 22%, 100% { opacity: 1 } 19%, 21% { opacity: .15; text-shadow: none } 20% { opacity: .6 } }
+@keyframes rl-frame { 0%, 60%, 63%, 66%, 72%, 100% { box-shadow: 0 0 6px #ff4fae, 0 0 18px rgba(255, 79, 174, .55), inset 0 0 12px rgba(255, 79, 174, .35) } 61%, 64%, 67%, 70% { box-shadow: none } }
+@media (prefers-reduced-motion: reduce) { .card.rl-head, .rl-head h1, .rl-head h1 .rl-buzz { animation: none } }
+.rl-sec h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 700 18px Oswald, system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #ffc43d }
+.rl-suit { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #f4efe4; color: #111; font-size: 15px; line-height: 1 }
+.rl-suit.red { color: #d0182c }
+.rl-sec ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 7px }
+.rl-sec li { line-height: 1.45 }
+.rl-sec li::marker { color: #ffc43d }
+.rl-lead { margin: 0 0 8px }
+.rl-table { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-size: 14px }
+.rl-table th { text-align: left; font: 700 11px Oswald, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #9aa6b4; padding: 4px 6px; border-bottom: 1px solid rgba(255, 196, 61, .35) }
+.rl-table td { padding: 7px 6px; border-bottom: 1px dashed rgba(255, 255, 255, .12) }
+.rl-table .num, .rl-table th:not(:first-child) { text-align: right }
+.rl-pen { color: #ff6b76; font-weight: 700 }

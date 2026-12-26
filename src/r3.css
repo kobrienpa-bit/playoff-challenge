@@ -1,0 +1,38 @@
+/* Player review round 3 (Dec 14). */
+/* Round 3: tally hints, your side, compact expanded row. */
+.tally-hint { margin: -.25rem 0 .6rem; }
+.tug-you { display: inline-block; margin-left: .35rem; font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: #fff; color: #1b1f1d; border-radius: 99px; padding: .05rem .4rem; vertical-align: 2px; }
+.tug button.r .tug-you { margin-left: .35rem; }
+.tug-chev { display: inline-block; width: 6px; height: 6px; margin-left: .25rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: .85; }
+.tug-chev.open { transform: rotate(-135deg) translate(-1px, -1px); }
+.wi-you { margin: .1rem 0 .5rem; }
+.wi-tbl { display: grid; grid-template-columns: 1fr auto 3.4rem 3.4rem; gap: .5rem; align-items: baseline; padding: .15rem 0; }
+.wi-tbl > span:not(:first-child) { text-align: right; white-space: nowrap; font-weight: 600; }
+.wi-tbl-head { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+.wi-tbl-head > span:not(:first-child) { font-weight: 700; }
+.wi-cases-row { display: grid; gap: .3rem; margin-top: .4rem; }
+.wi-case-pill { border-radius: 8px; padding: .3rem .55rem; font-size: .82rem; }
+.wi-case-pill.best { background: var(--accent-soft); color: #17603a; }
+.wi-case-pill.worst { background: #fdf3e1; color: #6b4a08; }
+.wi-move.partial { color: var(--muted); font-weight: 500; }
+.wi-name { display: flex; align-items: center; min-width: 0; }
+.wi-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wi-name .you { flex: none; }
+.wi-night { margin: .2rem 0 .6rem; padding: .5rem .65rem; border-radius: 8px; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); font-size: .92rem; }
+.log-game { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.log-side { margin-top: .35rem; }
+.log-side-head { display: flex; justify-content: space-between; gap: .5rem; font-size: .8rem; font-weight: 700; color: var(--muted); padding: .3rem .1rem .1rem; border-bottom: 1px solid var(--line); }
+.log-side-head span:first-child { color: var(--ink); }
+.wi-tbl-game { display: block; font-weight: 400; }
+.closed-games summary { list-style: none; }
+.closed-games summary::-webkit-details-marker { display: none; }
+.closed-chev { margin-left: auto; }
+.closed-games[open] .closed-chev { transform: rotate(-135deg) translate(-2px, 0); }
+.mine-actions { display: inline-flex; gap: .35rem; flex: none; }
+.mine-actions button.small-btn:first-child { color: var(--ink); border-color: var(--line); }
+.update-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60;
+  display: flex; align-items: center; gap: .6rem; background: var(--brand, #0f2a1d); color: #fff; border: none; border-radius: 99px;
+  padding: .55rem 1rem; font-size: .9rem; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: calc(100% - 2rem); }
+.update-bar b { color: #ffd84a; }
+@media (min-width: 700px) { .update-bar { bottom: 1.5rem; } }
+.update-bar { white-space: nowrap; }

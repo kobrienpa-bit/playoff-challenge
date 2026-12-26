@@ -1,0 +1,77 @@
+/* Round 11 UX fixes (Claude + Gemini review, 2026-12-20). Loaded last. */
+
+/* #1: room at the bottom of every page so the last item scrolls clear of the chat button and its preview bubble. */
+:root .app { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { :root .app { padding-bottom: 6.5rem; } }
+/* Table Talk has its own typing box at the bottom, and no chat button. */
+:root .app:has(.tt) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { :root .app:has(.tt) { padding-bottom: 3rem; } }
+
+/* #3: the light theme's dark green (#17603a) and dark red (#8a2d1e) were showing on the dark skin at about 2:1. */
+[data-theme=vegas] :is(.wb-win, .wb-col.with .wb-col-head, .wb-col.won .wb-col-head, .log-chip, .wi-case.best, .wi-box.best .wi-box-head,
+  .ng-mine, .sc-card.night h3) { color: var(--accent); }
+[data-theme=vegas] .wb-col.against .wb-win { color: var(--muted); }
+[data-theme=vegas] :is(.wb-col.against .wb-col-head, .wb-col.lost .wb-col-head) { color: #ff8f80; }
+[data-theme=vegas] :is(.wi-box.worst .wi-box-head, .wi-case.worst) { color: var(--warn); }
+[data-theme=vegas] .wi-case.best { background: var(--accent-soft); }
+[data-theme=vegas] .wi-case.best b { color: var(--accent); }
+[data-theme=vegas] .wi-case.worst b { color: var(--ink); }
+/* Finished-game chips in the Bet log: a clear outline so they read at a glance. */
+[data-theme=vegas] .log-chip { background: rgba(43,255,136,.14); box-shadow: inset 0 0 0 1px rgba(43,255,136,.45); }
+
+/* #9: money on a game in progress isn't lost money, so it isn't red. */
+[data-theme=vegas] .log-live { color: var(--warn); }
+[data-theme=vegas] .log-live .live-dot { background: var(--warn); box-shadow: 0 0 6px rgba(255,196,61,.7); }
+
+/* #6: alerts invite as one slim row (same card markup, restyled). */
+:root .home-tip.alerts-tip { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .5rem; margin: .5rem 0; padding: .5rem .3rem .5rem .65rem; border-width: 1px; }
+:root .alerts-tip .ht-head { gap: .5rem; padding-right: 0; min-width: 0; }
+:root .alerts-tip .ht-head svg { width: 30px; height: 30px; }
+:root .alerts-tip h3 { font-size: .88rem; }
+:root .alerts-tip .ht-sub { font-size: .76rem; line-height: 1.25; margin: .1rem 0 0; }
+:root .alerts-tip .ht-install { grid-column: 2; grid-row: 1; width: auto; margin: 0; min-height: 36px; padding: 0 .75rem; font-size: .9rem; white-space: nowrap; }
+:root .alerts-tip .ht-x { position: static; grid-column: 3; grid-row: 1; width: 32px; }
+:root .alerts-tip .ht-later { display: none; }
+:root .alerts-tip .error { grid-column: 1 / -1; margin: 0; }
+
+/* #7: the ticket legend, and the ticket itself, open the Buster rules. */
+:root .bb-key { display: block; border: 0; background: none; padding: 0 0 .35rem; color: var(--muted); font-size: .8rem; text-align: left; cursor: pointer; }
+.bb-ticket[role=button] { cursor: pointer; }
+
+/* #5 and #10: Table Talk back arrow (drawn by App.tsx over the Table Talk header); "Newest" sits centered over the typing box and steps aside for the @ list. */
+.tt-wrap { position: relative; min-width: 0; }
+:root .tt-back { position: absolute; top: -.35rem; left: -.5rem; z-index: 2; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); display: grid; place-items: center; }
+.tt-wrap .tt-head { padding-left: 1.9rem; }
+:root .tt-jump { right: auto; left: 50%; transform: translateX(-50%); }
+.tt:has(.tt-sugg) .tt-jump { display: none; }
+/* #2: while the one-time drag hint shows, the chat preview bubble waits, so the two never overlap. */
+.app:has(.tt-fab-hint) .tt-peek { display: none; }
+
+/* #8: Bet log sign takes less room (the scrolling ticker line is gone); the off switch is easier to read. */
+.log-crawl { display: none; }
+[data-theme=vegas] .card.log-head { padding: .75rem .85rem .8rem; }
+[data-theme=vegas] .log-head > .spread-row { gap: .55rem; }
+[data-theme=vegas] .log-head h2 { font-size: 1.7rem; padding: .2rem .6rem; }
+[data-theme=vegas] .log-head .seg button { min-height: 40px; font-size: 1.3rem; color: #c4a560; }
+
+/* #11: what the bet pays. */
+.slip-pays { margin: .35rem 0 0; color: var(--muted); }
+.slip-pays b { color: var(--accent); }
+
+/* #15: a short label on each rule. */
+.rl-k { display: block; font-size: .7rem; letter-spacing: .09em; text-transform: uppercase; color: #ffc43d; line-height: 1.5; }
+
+/* #14: Pick winners presets fit on one row on a phone. */
+.wi-try .wi-quick { display: grid; grid-template-columns: 1fr 1fr auto; gap: .4rem; }
+:root .wi-try .wi-quick button { white-space: normal; min-width: 0; padding: .3rem .5rem; }
+
+/* Busted rows (Ty 2026-12-20: names cut to "A.", and "no live bets" is pointless once busted): on the Best / worst board
+   the stamp moves into the bar's spot and "no live bets" goes, so the name keeps its room. Elsewhere the stamp is smaller
+   and the name never shrinks below a few letters. */
+.wi-row.compact .wi-top:has(.wi-nobar):has(.busted) .wi-name { display: contents; }
+.wi-row.compact .wi-top:has(.wi-nobar):has(.busted) .wi-nobar { display: none; }
+.wi-row.compact .wi-top:has(.wi-nobar):has(.busted) .busted { justify-self: center; margin: 0; }
+.wi-name .wi-nm { flex: 0 1 auto; min-width: 4.5ch; }
+.wi-name .busted { flex: none; }
+.wi-proj .wi-name .busted { font-size: .5rem; padding: 0 .2rem; margin-left: .3rem; border-width: 1.5px; }

@@ -1,0 +1,135 @@
+/* Table Talk (chat board). Vegas skin colours come from the theme variables. */
+.tt { display: grid; gap: .5rem; padding-bottom: 5.5rem; min-width: 0; }
+.tt > * { min-width: 0; }
+.tt-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
+  padding: .2rem .1rem .5rem; border-bottom: 1px solid rgba(255,196,61,.3); }
+.tt-head h2 { margin: 0; font-size: 1.15rem; text-shadow: 0 0 10px rgba(255,196,61,.5); }
+.tt-head span { font-size: .8rem; color: var(--muted); letter-spacing: .04em; }
+.tt-closed { font-size: .95rem; }
+.tt-empty { text-align: center; padding: 2rem 0; }
+.tt-feed { min-width: 0; display: flex; flex-direction: column; gap: .55rem; }
+.tt-div { text-align: center; font-size: .68rem; letter-spacing: .14em; color: #ffc43d; margin: .3rem 0; }
+.tt-div span { background: var(--card); border: 1px solid rgba(255,196,61,.3); border-radius: 10px; padding: .15rem .6rem; display: inline-block; }
+.tt-div.day { color: var(--muted); }
+.tt-div.day span { border-color: var(--line); }
+.tt-div.sys span { color: #fff; border-color: rgba(255,196,61,.6); background: rgba(255,196,61,.12); font-weight: 600; }
+
+.tt-m { display: flex; gap: .45rem; align-items: flex-end; }
+.tt-m.mine { justify-content: flex-end; }
+.tt-av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: .85rem; }
+.tt-av.sm { width: 22px; height: 22px; font-size: .7rem; }
+.tt-av.chet { background: #14301f; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255,196,61,.6); overflow: hidden; }
+.tt-b { background: var(--panel); border-radius: 14px 14px 14px 4px; padding: .4rem .65rem; max-width: min(78%, 480px);
+  font-size: .95rem; line-height: 1.3; position: relative; cursor: pointer; overflow-wrap: anywhere; white-space: pre-wrap;
+  -webkit-user-select: none; user-select: none; }
+.tt-m.mine .tt-b { background: #0f3d24; border-radius: 14px 14px 4px 14px; border: 1px solid rgba(43,255,136,.35); }
+.tt-who { display: flex; gap: .4rem; align-items: baseline; font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.tt-who b { color: var(--ink); font-size: .8rem; }
+.tt-who span { margin-left: auto; padding-left: .5rem; }
+.tt-at { color: var(--accent); font-weight: 600; }
+.tt-quote { font-size: .78rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: .4rem; margin: .15rem 0 .2rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-quote b { color: var(--ink); }
+.tt-m.gone .tt-b { opacity: .55; cursor: default; }
+
+/* Chet talks on receipt paper. */
+.tt-m.chet .tt-b { background: #fbf8ef; color: #1d1d22; border-radius: 4px; font-family: 'Share Tech Mono', ui-monospace, monospace; font-size: .9rem;
+  box-shadow: 0 0 0 1px rgba(255,196,61,.5), 0 0 14px rgba(255,196,61,.18); padding-bottom: .75rem;
+  background-image: radial-gradient(circle at 6px -2px, var(--bg) 4px, transparent 4.5px); background-size: 12px 8px; background-repeat: repeat-x; background-position: 0 100%; }
+.tt-m.chet .tt-who b { color: #a3121f; font-family: 'Bungee', sans-serif; font-weight: 400; font-size: .78rem; }
+.tt-m.chet .tt-who em { font-style: normal; font-size: .6rem; letter-spacing: .12em; color: #7a6a3a; }
+.tt-m.chet .tt-who span { color: #777; }
+.tt-m.chet .tt-quote { color: #666; border-color: #d8cfb8; }
+.tt-m.chet .tt-quote b { color: #1d1d22; }
+.tt-m.chet .tt-at { color: #0e7a3c; }
+
+.tt-rx { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: .3rem; }
+:root .tt-rx button { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 0 .45rem; font-size: .78rem; min-height: 24px; }
+:root .tt-rx button.on { border-color: var(--accent); background: var(--accent-soft); }
+:root .tt-m.chet .tt-rx button { background: #efe9da; color: #1d1d22; border-color: #d8cfb8; }
+
+:root .tt-jump { position: fixed; right: 1rem; bottom: calc(8.5rem + env(safe-area-inset-bottom)); z-index: 22; border-radius: 16px;
+  background: var(--accent); color: var(--on-accent); border: 0; padding: .35rem .8rem; font-weight: 700; box-shadow: 0 0 12px rgba(43,255,136,.5); }
+
+/* Typing box: pinned above the tab bar on phones, to the bottom on wide screens. */
+.tt-compose { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 21;
+  max-width: 760px; margin: 0 auto; background: var(--bg); border-top: 1px solid var(--line); padding: .45rem .6rem; }
+.tt-compose.muted-note { font-size: .85rem; color: var(--muted); text-align: center; padding: .7rem; }
+.tt-row { display: flex; gap: .4rem; align-items: flex-end; }
+.tt-row textarea { flex: 1; resize: none; border-radius: 18px; padding: .5rem .8rem; font: inherit; font-size: 16px; line-height: 1.3; min-height: 38px; max-height: 120px; }
+.tt-row button { border-radius: 18px; min-height: 38px; padding: 0 1rem; font-weight: 700; letter-spacing: .06em; }
+.tt-replying { font-size: .8rem; color: var(--muted); display: flex; align-items: center; gap: .4rem; padding: 0 .3rem .3rem; }
+:root .tt-replying button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 1rem; }
+.tt-err { margin: 0 0 .3rem; }
+.tt-sugg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: .4rem; }
+:root .tt-sugg button { display: flex; width: 100%; align-items: center; gap: .5rem; padding: .45rem .6rem; background: none; border: 0;
+  border-bottom: 1px solid var(--panel); color: var(--ink); font-size: .95rem; text-align: left; border-radius: 0; }
+:root .tt-sugg button:first-child { background: var(--accent-soft); }
+.tt-sugg button span:not(.tt-av) { color: var(--muted); font-size: .8rem; }
+@media (min-width: 700px) {
+  .tt-compose { bottom: 0; }
+  :root .tt-jump { bottom: 5.5rem; }
+}
+
+/* Press a message. */
+.tt-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+.tt-sheet { width: 100%; max-width: 520px; background: var(--card); border-top: 1px solid rgba(255,196,61,.4); border-radius: 18px 18px 0 0;
+  padding: .5rem .9rem calc(1rem + env(safe-area-inset-bottom)); display: grid; gap: .45rem; }
+.tt-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto .2rem; }
+.tt-sh-t { color: var(--muted); font-size: .85rem; text-align: center; }
+.tt-emoji { display: flex; justify-content: space-around; }
+:root .tt-emoji button { font-size: 1.6rem; background: none; border: 0; min-width: 44px; min-height: 44px; }
+:root .tt-sheet > button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: .7rem; font-size: 1rem; text-align: left; }
+:root .tt-sheet > button.warn { color: #ff6b6b; }
+:root .tt-sheet > button.tt-cancel { text-align: center; color: var(--muted); }
+
+/* The floating chat button. */
+:root .tt-fab { position: fixed; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 25; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); border: 0; display: grid; place-items: center; padding: 0;
+  box-shadow: 0 0 18px rgba(43,255,136,.55), 0 4px 12px rgba(0,0,0,.6); }
+.tt-badge { position: absolute; top: -3px; right: -3px; background: #e0303a; color: #fff; font-size: .75rem; font-weight: 700; border-radius: 10px;
+  padding: 0 .38rem; min-width: 20px; line-height: 18px; border: 2px solid var(--bg); }
+:root .tt-peek { position: fixed; left: 12px; right: 82px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 24; max-width: 520px;
+  display: flex; gap: .45rem; align-items: center; background: var(--panel); color: #cfd6df; border: 1px solid var(--line); border-radius: 14px;
+  padding: .45rem .6rem; font-size: .82rem; text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.tt-peek > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-peek b { color: #fff; }
+.tt-peek .tt-av { width: 24px; height: 24px; font-size: .7rem; }
+:root .tt-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:root .tt-fab.left { left: 14px; right: auto; }
+:root .tt-fab.dragging { transform: scale(1.1); box-shadow: 0 0 26px rgba(43,255,136,.8), 0 10px 22px rgba(0,0,0,.7); cursor: grabbing; }
+:root .tt-peek.free { right: 12px; }
+.tt-fab-hint { position: absolute; right: 66px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  background: #0c0f14; color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: .35rem .6rem;
+  font-size: .8rem; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.6); animation: ttHint 7s ease forwards; }
+.tt-fab-hint.left { right: auto; left: 66px; }
+@keyframes ttHint { 0% { opacity: 0 } 6% { opacity: 1 } 88% { opacity: 1 } 100% { opacity: 0 } }
+@media (min-width: 700px) {
+  :root .tt-fab { bottom: 24px; right: max(24px, calc(50vw - 380px + 14px)); }
+  :root .tt-peek { bottom: 32px; left: auto; right: max(96px, calc(50vw - 380px + 86px)); width: 360px; }
+  :root .tt-fab.left { left: max(24px, calc(50vw - 380px + 14px)); right: auto; }
+  :root .tt-peek.free { right: max(24px, calc(50vw - 380px + 14px)); }
+}
+
+/* Buster talks in a pinstripe suit: dark, quiet, gold trim. */
+.tt-av.bst { background: none; border-radius: 8px; box-shadow: 0 0 0 1px rgba(201,162,39,.7); overflow: hidden; }
+.tt-bf { display: block; border-radius: 6px; }
+.tt-m.buster .tt-b { background: #12151d repeating-linear-gradient(90deg, transparent 0 7px, rgba(255,255,255,.045) 7px 8px); color: #e9e3d0;
+  border: 1px solid rgba(201,162,39,.55); border-radius: 4px 14px 14px 14px; box-shadow: 0 0 12px rgba(0,0,0,.5); font-style: italic; letter-spacing: .01em; }
+.tt-m.buster .tt-who b { color: #c9a227; font-family: 'Bungee', sans-serif; font-weight: 400; font-size: .76rem; font-style: normal; letter-spacing: .08em; }
+.tt-m.buster .tt-who em { font-style: normal; font-size: .6rem; letter-spacing: .14em; color: #8d8470; }
+.tt-m.buster .tt-at { color: #c9a227; }
+:root .tt-m.buster .tt-rx button { background: #1c202a; border-color: #3a3424; }
+
+/* Admin card. */
+.tt-admin .tt-h3 { margin: 1rem 0 .4rem; font-size: .95rem; }
+.tt-note-add { display: grid; gap: .4rem; }
+.tt-note-add textarea { font: inherit; border-radius: 8px; padding: .5rem; resize: vertical; }
+.tt-notes { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .35rem; }
+.tt-notes li { display: flex; gap: .5rem; align-items: baseline; font-size: .9rem; border-top: 1px solid var(--line); padding-top: .35rem; }
+.tt-notes li b { flex: none; }
+.tt-notes li span { flex: 1; color: var(--muted); overflow-wrap: anywhere; }
+.tt-notes li em { font-style: normal; color: var(--muted); font-size: .75rem; }
+:root .tt-clear { color: #ff6b6b; border-color: rgba(255,107,107,.5); }
+/* Chet's welcome lines moved to Table Talk: hide the check-in desk on the Standings slip. */
+.chet-in, .chet-desk-h:has(+ .chet-in), .rc-rule:has(+ .chet-desk-h + .chet-in) { display: none; }

@@ -1,0 +1,13 @@
+/* Admin > AI costs */
+.ai-h { display: flex; align-items: baseline; justify-content: space-between; }
+.ai-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .6rem 0 .8rem; }
+.ai-tiles div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .55rem .6rem; display: grid; gap: .1rem; text-align: center; }
+.ai-tiles span { font-size: .72rem; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.ai-tiles b { font-size: 1.35rem; color: #ffc43d; text-shadow: 0 0 8px rgba(255,196,61,.35); font-variant-numeric: tabular-nums; }
+.ai-tiles em { font-style: normal; font-size: .72rem; color: var(--muted); }
+.ai-t { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.ai-t th { text-align: right; font-size: .72rem; color: var(--muted); font-weight: 600; padding: .3rem .25rem; border-bottom: 1px solid var(--line); }
+.ai-t th:first-child, .ai-t td:first-child { text-align: left; }
+.ai-t td { text-align: right; padding: .45rem .25rem; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
+.ai-t td small { display: block; color: var(--muted); font-size: .7rem; font-weight: 400; }
+.ai-foot { margin-top: .6rem; }

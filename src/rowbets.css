@@ -1,0 +1,9 @@
+/* Standings between games: tap a player to open their bet log under the row. */
+.board tr.rb-row { cursor: pointer; }
+.board tr.rb-row:focus-visible { outline: 2px solid var(--accent, #2bff88); outline-offset: -2px; }
+.board tr.rb-row .chev { display: inline-block; width: .5rem; height: .5rem; margin-left: .45rem; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px); opacity: .55; vertical-align: middle; transition: transform .15s; }
+.board tr.rb-row.open .chev { transform: rotate(-135deg) translate(-1px, -1px); }
+.board tr.rb-bets > td { padding: 0 0 .4rem; border-top: 0; }
+.board tr.rb-bets .log-pbets { margin: .1rem 0 .2rem; }
+.board tr.rb-bets .log-pb, .board tr.rb-bets .log-pg-head { text-align: left; }

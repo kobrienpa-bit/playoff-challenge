@@ -1,0 +1,3 @@
+/* The line under a best / worst case that says which results it takes. */
+.wi-case-note { display: block; font-size: .76rem; opacity: .85; margin-top: .1rem; }
+.wi-case-pill.other { background: #eef1ee; color: #414d46; }

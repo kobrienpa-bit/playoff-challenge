@@ -1,0 +1,3 @@
+/* Admin > Rounds & penalties: who was charged, under the round's button. */
+.pen-note { margin: .7rem 0 0; font-weight: 600; }
+.pen-charged { margin-top: .7rem; padding: .6rem .8rem .2rem; border: 1px solid var(--line); border-radius: 10px; }

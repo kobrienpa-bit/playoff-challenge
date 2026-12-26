@@ -1,0 +1,23 @@
+/* Live score under each game in progress. */
+.ls-score { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; margin: .15rem 0 .1rem; }
+.ls-score .ls-nums { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ls-score .ls-clock { font-size: .78rem; font-weight: 700; color: var(--bad); }
+.ls-score .ls-clock.done { color: var(--ink); }
+.ls-lines { display: flex; flex-wrap: wrap; gap: .3rem; margin: .1rem 0 .35rem; }
+.ls-lines span { font-size: .75rem; background: var(--accent-soft); border-radius: 99px; padding: .1rem .55rem; }
+.ls-stamp { margin: 0 0 .5rem; }
+.ls-stamp.late { color: #8a5a00; background: #fdf3d7; border-radius: 8px; padding: .35rem .55rem; font-weight: 600; }
+.live-seg.three button { padding: .4rem .3rem; font-size: .86rem; line-height: 1.15; }
+/* "If it ended now" rows open to show each live bet and how it stands. */
+button.ls-row { display: block; width: 100%; text-align: left; border: none; border-top: 1px solid var(--line); border-radius: 6px; background: none; padding: 0; color: inherit; }
+button.ls-row.me { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+button.ls-row .wi-proj { border-top: none; min-height: 44px; }
+button.ls-row .wi-proj.me { background: none; box-shadow: none; }
+.ls-bets { display: grid; gap: .3rem; padding: 0 .6rem .6rem 2.6rem; font-size: .86rem; }
+.ls-bets div { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.ls-chip { flex: none; font-size: .7rem; font-weight: 700; border-radius: 99px; padding: .08rem .5rem; background: var(--line); }
+.ls-chip.w { background: var(--accent-soft); color: #17603a; }
+.ls-chip.l { background: var(--bad-soft); color: var(--bad); }
+.ls-row.me .ls-chip.w { background: #fff; }
+/* Commissioner: the feed's score offered above the final-score boxes. */
+.ls-feed { margin: 0 0 .5rem; font-size: .9rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }

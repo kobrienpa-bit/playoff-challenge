@@ -1,0 +1,29 @@
+/* The one-line Next game ticket on Standings (nextGame.tsx). */
+.ngt {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 12px;
+  background: #11151b; border: 1px solid #2a323d; border-left: 4px solid #2bff88; border-radius: 12px; padding: 9px 10px 9px 12px; color: #e8edf3;
+}
+.ngt.due { border-left-color: #ffb020 }
+.ngt.wait { border-left-color: #6f7a87 }
+.ngt.empty { border-style: dashed; border-left-style: solid; border-left-color: #3a434f }
+.ngt-m { flex: 1; min-width: 0; line-height: 1.25 }
+.ngt-m > b { display: block; font: 600 16px Oswald, system-ui, sans-serif; letter-spacing: .02em; color: #fff }
+.ngt.empty .ngt-m > b { color: #9aa6b4 }
+.ngt-m small { display: block; color: #9aa6b4; font-size: 13px }
+.ngt-ok { color: #2bff88 }
+.ngt-due, .ngt-due b { color: #ffb020 }
+.ngt-wait { color: #c9d2dc }
+.ngt-cd { flex: none; text-align: right; font: 400 22px/1 VT323, ui-monospace, monospace; color: #ffb020; text-shadow: 0 0 6px #ff8a00; white-space: nowrap }
+.ngt-cd small { display: block; font: 600 10px Oswald, system-ui, sans-serif; letter-spacing: .1em; color: #6f7a87; text-shadow: none; margin-top: 2px }
+.ngt.wait .ngt-cd { color: #c9d2dc; text-shadow: none }
+.ngt.empty .ngt-cd { color: #3a434f; text-shadow: none }
+.ngt .ngt-go, [data-theme=vegas] .ngt .ngt-go {
+  flex: none; width: auto; margin: 0; background: #2bff88; color: #04120a; border: 0; font: 700 15px Oswald, system-ui, sans-serif;
+  border-radius: 10px; padding: 9px 12px; cursor: pointer; box-shadow: 0 0 10px rgba(43, 255, 136, .35);
+}
+.ngt .ngt-go:disabled, [data-theme=vegas] .ngt .ngt-go:disabled { opacity: .35; cursor: default; box-shadow: none }
+.ngt-eye { display: block; font: 700 10.5px Oswald, system-ui, sans-serif; letter-spacing: .14em; color: #2bff88; text-shadow: 0 0 6px rgba(43,255,136,.5); margin-bottom: 1px }
+.ngt.due .ngt-eye { color: #ffc24a; text-shadow: 0 0 6px rgba(255,194,74,.5) }
+.ngt.wait .ngt-eye { color: #9aa6b4; text-shadow: none }
+.ngt-m > b .mu-t { gap: 4px }
+.ngt-m > b .team-logo:not(.team-init) { width: 20px; height: 20px }

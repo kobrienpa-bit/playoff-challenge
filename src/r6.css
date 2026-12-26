@@ -1,0 +1,14 @@
+/* Next-game card on Standings between games (Dec 14). */
+.next-game { border-left: 4px solid var(--accent); }
+.ng-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.ng-kick { font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.ng-cd { font-weight: 800; font-variant-numeric: tabular-nums; }
+.ng-match { font-size: 1.15rem; font-weight: 700; margin: .25rem 0 .1rem; }
+.ng-mine { margin-top: .35rem; font-size: .88rem; font-weight: 600; color: #17603a; }
+.ng-cta { display: block; width: 100%; margin-top: .7rem; padding: .75rem; font-size: 1rem; border-radius: 10px; }
+.ng-wait { margin-top: .65rem; background: #f6f1e7; color: #5a4200; border-radius: 8px; padding: .55rem .7rem; font-size: .9rem; }
+.ng-more { display: block; width: 100%; text-align: center; margin-top: .45rem; font-weight: 700; min-height: 40px; }
+.ng-min { margin: .6rem 0 0; font-size: .85rem; color: var(--accent); }
+.ng-min.due { color: #8a4b00; }
+/* The game a "Bet on this game" tap lands on. */
+.card.game.flash { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .6s; }

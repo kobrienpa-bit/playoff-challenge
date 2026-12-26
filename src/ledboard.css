@@ -1,0 +1,49 @@
+/* Bet log header as a sportsbook LED tote board (Ty picked option C). */
+[data-theme=vegas] .card.log-head {
+  position: relative; background: linear-gradient(#15181d, #0a0c10); border: 3px solid #3a3f48;
+  box-shadow: inset 0 0 0 2px #000, 0 6px 0 #000; padding: 1.1rem 1rem 1rem; min-width: 0; overflow: hidden;
+}
+/* Rivets in the four corners. */
+[data-theme=vegas] .card.log-head::after {
+  content: ""; position: absolute; inset: 7px; pointer-events: none;
+  background:
+    radial-gradient(circle at 4px 4px, #8a8f99 0 2px, transparent 2.5px) top left / 8px 8px no-repeat,
+    radial-gradient(circle at 4px 4px, #8a8f99 0 2px, transparent 2.5px) top right / 8px 8px no-repeat,
+    radial-gradient(circle at 4px 4px, #8a8f99 0 2px, transparent 2.5px) bottom left / 8px 8px no-repeat,
+    radial-gradient(circle at 4px 4px, #8a8f99 0 2px, transparent 2.5px) bottom right / 8px 8px no-repeat;
+}
+[data-theme=vegas] .log-head > .spread-row { flex-direction: column; align-items: stretch; gap: .75rem; flex-wrap: nowrap; }
+[data-theme=vegas] .log-head h2 {
+  align-self: flex-start; margin: 0; padding: .3rem .75rem; border-radius: 6px; border: 1px solid #222;
+  background: #050505 radial-gradient(circle, #1a1000 0 1px, transparent 1.2px) 0 0 / 5px 5px;
+  font: 400 2.2rem/1 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase;
+  color: #ffb020; text-shadow: 0 0 6px #ff8a00, 0 0 14px rgba(255,138,0,.6);
+}
+[data-theme=vegas] .log-head h2::after { content: "•"; color: #ff3b30; text-shadow: 0 0 8px #ff3b30; animation: led-tick 1.2s steps(1) infinite; }
+[data-theme=vegas] .log-head .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 0; background: none; }
+[data-theme=vegas] .log-head .seg button {
+  position: relative; min-height: 44px; padding: .45rem .6rem .45rem 1.6rem; border-radius: 6px;
+  background: #1a1d22; border: 1px solid #2c3038; box-shadow: 0 3px 0 #000;
+  font: 400 1.4rem/1 'VT323', monospace; letter-spacing: .06em; text-transform: uppercase; color: #8a7440;
+}
+[data-theme=vegas] .log-head .seg button::before {
+  content: ""; position: absolute; left: .6rem; top: 50%; width: 9px; height: 9px; margin-top: -4.5px;
+  border-radius: 50%; background: #3a1010; box-shadow: inset 0 0 2px #000;
+}
+[data-theme=vegas] .log-head .seg button.on {
+  background: #1a1d22; color: #ffb020; text-shadow: 0 0 6px #ff8a00; transform: translateY(2px);
+  box-shadow: 0 1px 0 #000, inset 0 0 12px rgba(255,138,0,.15);
+}
+[data-theme=vegas] .log-head .seg button.on::before { background: #2bff88; box-shadow: 0 0 8px #2bff88, 0 0 2px #fff; }
+[data-theme=vegas] .log-head .seg button:focus-visible { outline: 2px solid #2bff88; outline-offset: 2px; }
+.log-crawl {
+  contain: inline-size; min-width: 0; margin-top: .6rem; overflow: hidden; white-space: nowrap; border-radius: 4px; padding: 2px 0; background: #050505;
+  font: 400 1.15rem/1.2 'VT323', monospace; color: #2bff88; text-shadow: 0 0 6px rgba(43,255,136,.7);
+}
+.log-crawl span { display: inline-block; padding-left: 100%; animation: led-crawl 16s linear infinite; }
+@keyframes led-tick { 50% { opacity: 0; } }
+@keyframes led-crawl { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme=vegas] .log-head h2::after, .log-crawl span { animation: none; }
+  .log-crawl span { padding-left: .5rem; }
+}

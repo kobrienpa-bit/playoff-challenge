@@ -1,0 +1,61 @@
+/* Vegas animations (anim.tsx) and the neon sign flicker. */
+
+/* ---- 1. Bet ticket ---- */
+.tk-wrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.55); animation: tk-fade .2s ease-out; cursor: pointer; }
+.tk { position: relative; width: min(300px, 82vw); padding: 1rem 1.1rem 1.2rem; background: #f6f1e3; color: #1b1b1b; border-radius: 6px 6px 0 0;
+  font-family: 'Share Tech Mono', ui-monospace, monospace; box-shadow: 0 18px 50px rgba(0,0,0,.6);
+  -webkit-mask: radial-gradient(circle 6px at 50% 100%, transparent 98%, #000) bottom / 16px 100% repeat-x;
+  mask: radial-gradient(circle 6px at 50% 100%, transparent 98%, #000) bottom / 16px 100% repeat-x;
+  animation: tk-print .55s cubic-bezier(.2,.8,.2,1) both; }
+.tk-head { font-size: .72rem; letter-spacing: .08em; color: #6b6450; border-bottom: 1px dashed #b9b19a; padding-bottom: .45rem; margin-bottom: .6rem; }
+.tk-pick { font: 700 1.35rem 'Oswald', sans-serif; text-transform: uppercase; }
+.tk-game { font-size: .85rem; color: #555; margin-top: .1rem; }
+.tk-amt { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed #b9b19a; margin-top: .7rem; padding-top: .5rem; font-size: .85rem; }
+.tk-amt b { font-size: 1.3rem; }
+.tk-stamp { position: absolute; right: .6rem; top: 42%; padding: .2rem .55rem; border: 3px solid #0b9b4c; color: #0b9b4c; border-radius: 6px;
+  font: 400 1.05rem 'Bungee', sans-serif; letter-spacing: .03em; transform: rotate(-14deg); opacity: .92; mix-blend-mode: multiply;
+  animation: tk-stamp .32s .5s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes tk-fade { from { opacity: 0 } }
+@keyframes tk-print { from { transform: translateY(40px) scaleY(.2); transform-origin: top; opacity: 0 } }
+@keyframes tk-stamp { from { transform: rotate(-14deg) scale(2.6); opacity: 0 } }
+
+/* ---- 2. Jackpot ---- */
+.jp-wrap { position: fixed; inset: 0; z-index: 60; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(255,196,61,.25), rgba(0,0,0,.7) 70%); cursor: pointer; animation: tk-fade .25s; }
+.jp-coin { position: absolute; top: -40px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc43d 45%, #b47a00); color: #7a4f00; font: 700 16px 'Oswald', sans-serif;
+  box-shadow: 0 0 10px rgba(255,196,61,.7); animation: jp-fall 2s linear infinite; }
+.jp-card { position: relative; text-align: center; padding: 1.2rem 1.6rem; border-radius: 16px; background: #050608; border: 2px solid #ffc43d;
+  box-shadow: 0 0 30px rgba(255,196,61,.6); animation: jp-pop .5s cubic-bezier(.3,1.5,.5,1) both; }
+.jp-title { font: 400 2rem 'Bungee', sans-serif; color: #ffc43d; text-shadow: 0 0 14px rgba(255,196,61,.9); animation: jp-blink .5s steps(2) 4; }
+.jp-amt { font: 400 2.4rem 'Share Tech Mono', monospace; color: #2bff88; text-shadow: 0 0 12px rgba(43,255,136,.8); }
+.jp-sub { color: #9aa6b4; font-size: .85rem; }
+@keyframes jp-fall { to { transform: translateY(calc(100vh + 80px)) rotateY(720deg); } }
+@keyframes jp-pop { from { transform: scale(.3); opacity: 0 } }
+@keyframes jp-blink { 50% { opacity: .35 } }
+
+/* ---- 4. Score flash + break-in ---- */
+.flap { display: inline-block; animation: flap .6s cubic-bezier(.3,1.4,.5,1); }
+@keyframes flap { 0% { transform: rotateX(90deg); color: #fff; text-shadow: 0 0 14px #ffc43d } 60% { color: #fff } }
+.sa { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; margin: 0 0 .75rem; padding: .65rem .8rem; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(90deg, #ff2e45, #b3001b); color: #fff; box-shadow: 0 0 22px rgba(255,46,69,.6); animation: sa-in .5s cubic-bezier(.3,1.4,.5,1) both; }
+.sa-head { font: 400 1.25rem 'Bungee', sans-serif; letter-spacing: .03em; animation: jp-blink .45s steps(2) 6; }
+.sa-team { font-weight: 700; text-transform: uppercase; }
+.sa-score { flex-basis: 100%; font: 400 .95rem 'Share Tech Mono', monospace; opacity: .9; }
+@keyframes sa-in { from { transform: translateY(-14px) scale(.96); opacity: 0 } }
+
+/* ---- 5. BUSTED ---- */
+.busted { display: inline-block; margin-left: .45rem; padding: 0 .35rem; border: 2px solid #ff4d5e; border-radius: 4px; color: #ff4d5e;
+  font: 400 .62rem/1.5 'Bungee', sans-serif; letter-spacing: .04em; transform: rotate(-8deg); vertical-align: 2px;
+  animation: tk-stamp .35s .3s cubic-bezier(.3,1.6,.5,1) both; }
+
+/* ---- 6. Neon sign flicker when the app opens ---- */
+[data-theme=vegas] .wm-bottom { animation: neon-on 1.6s .2s both; }
+[data-theme=vegas] .wm-top { animation: neon-on 1.2s .9s both; }
+@keyframes neon-on {
+  0%, 18%, 22%, 40%, 44% { opacity: .15; text-shadow: none; }
+  20%, 42%, 60%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk, .tk-stamp, .tk-wrap, .jp-card, .jp-title, .flap, .sa, .sa-head, .busted, [data-theme=vegas] .wm-bottom, [data-theme=vegas] .wm-top { animation: none; }
+}

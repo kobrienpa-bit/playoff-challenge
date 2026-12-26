@@ -1,0 +1,12 @@
+.team-logo { width: 1.5em; height: 1.5em; object-fit: contain; flex: none; filter: drop-shadow(0 0 2px rgba(255,255,255,.25)); }
+.team-init { display: inline-grid; place-items: center; border-radius: 50%; font-size: .6em; width: 2.5em; height: 2.5em; background: rgba(255,255,255,.12); color: inherit; text-shadow: none; filter: none; font-weight: 700; }
+/* Live game score as a two-row scoreboard: logo, team, score. */
+.lb-score { display: grid; grid-template-columns: auto 1fr auto; column-gap: .5rem; row-gap: .2rem; align-items: center; flex: 1; min-width: 0; }
+.lb-team { display: contents; }
+.lb-tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-tscore { text-align: right; min-width: 1.6em; }
+.lb-line:has(.lb-score) { align-items: center; gap: 1rem; }
+/* Small logo before a team name in titles, pick buttons, chips and bet lines. */
+.mu-t { display: inline-flex; align-items: center; gap: .3em; vertical-align: middle; }
+.mu-t .team-logo:not(.team-init) { width: 1.3em; height: 1.3em; }
+.mu-t .team-init { width: 2.1em; height: 2.1em; }

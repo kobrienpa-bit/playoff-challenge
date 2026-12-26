@@ -1,0 +1,11 @@
+/* My bets: an upcoming bet is a link to the Bet tab, opened for changing. */
+.my-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+a.my-row { margin: -.55rem -.5rem; padding: .55rem .5rem; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+a.my-row:active, a.my-row:hover { background: rgba(20, 90, 50, .07); }
+a.my-row:focus-visible { outline: 2px solid #1a7f4b; outline-offset: 1px; }
+.my-row > div:first-child { flex: 1; min-width: 0; }
+.my-go { font-size: 1.5rem; line-height: 1; color: var(--muted); margin-left: -.25rem; }
+.my-tap-hint { margin: -.2rem 0 .2rem; }
+/* Bet tab "Bet placed" confirmation: base dark-green text vanished on the dark Vegas theme (Ty 2026-12-20). */
+[data-theme=vegas] .placed { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(43,255,136,.35); font-size: 1.05rem; }
+[data-theme=vegas] .placed-check { color: var(--on-accent); }
