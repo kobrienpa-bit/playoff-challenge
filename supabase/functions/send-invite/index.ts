@@ -40,16 +40,6 @@ function html(name: string, email: string, from: string) {
 </td></tr></table></td></tr></table></body></html>`
 }
 
-/** The role in the caller's token. The gateway has already checked the signature (verify_jwt is on). */
-function jwtRole(auth: string) {
-  try {
-    const part = auth.replace(/^Bearer /, '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    return JSON.parse(atob(part)).role
-  } catch {
-    return null
-  }
-}
-
 async function send(to: string[], name: string, signInEmail: string, subject: string) {
   const key = Deno.env.get('RESEND_API_KEY')
   if (!key) return json({ error: 'Invite emails are not set up yet.' }, 500)
@@ -75,8 +65,9 @@ Deno.serve(async (req) => {
     const auth = req.headers.get('Authorization') ?? ''
     const url = Deno.env.get('SUPABASE_URL')!
     const { email, test } = await req.json().catch(() => ({}))
-    // Test from the Supabase dashboard (service role only): sends a sample invite to the REPLY_TO addresses, nobody else.
-    if (test === true && jwtRole(auth) === 'service_role') {
+    // Test from the Supabase dashboard: works only while a TEST_CODE secret is set, and only emails the REPLY_TO addresses.
+    const code = Deno.env.get('TEST_CODE')
+    if (code && test === code) {
       if (!REPLY_TO.length) return json({ error: 'REPLY_TO is not set.' }, 500)
       return await send(REPLY_TO, 'there', 'you@example.com', "Test: KOB's Playoff Challenge invite")
     }
