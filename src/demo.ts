@@ -130,6 +130,17 @@ const showName = (n: Row) => {
   return p.display_name
 }
 
+/** Like the database: moving a posted line cancels the bets on it and announces the change. */
+function moveLines(old: Row, gm: Row) {
+  if (old.status !== 'open' || !gameOpen(gm)) return
+  const moved = [['spread', 'spread'], ['total', 'over/under']].filter(([k]) => old[k] !== null && old[k] !== gm[k])
+  if (!moved.length) return
+  const id = ++seq
+  db.bets.filter((b) => b.game_id === gm.id && b.result === 'pending' && moved.some(([k]) => k === b.bet_type))
+    .forEach((b) => Object.assign(b, { result: 'void', net: 0, line_move_id: id }))
+  db.announcements.push({ id, created_at: iso(Date.now()), body: `Line change: ${gm.away_team} at ${gm.home_team}. Any bets already placed on the ${moved.map(([, n]) => n).join(' or the ')} are cancelled and the money is back in your bankroll.` })
+}
+
 const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
   real_name(a) {
     const n = db.player_names.find((x) => x.player_id === a.p_player)
@@ -239,7 +250,7 @@ class Query implements PromiseLike<{ data: any; error: any }> { // eslint-disabl
       return { data: null, error: null }
     }
     const hit = (r: Row) => this.filters.every((f) => f(r))
-    if (this.op === 'update') { db[t].filter(hit).forEach((r) => Object.assign(r, this.payload)); return { data: null, error: null } }
+    if (this.op === 'update') { db[t].filter(hit).forEach((r) => { const old = { ...r }; Object.assign(r, this.payload); if (t === 'games') moveLines(old, r) }); return { data: null, error: null } }
     if (this.op === 'delete') {
       if (t === 'games') db.bets = db.bets.filter((b) => !db[t].filter(hit).some((x) => x.id === b.game_id))
       db[t] = db[t].filter((r) => !hit(r)); return { data: null, error: null }

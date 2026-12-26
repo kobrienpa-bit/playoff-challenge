@@ -103,6 +103,7 @@ export default function MyBets({ data, me, onSignOut }: { data: PoolData; me: Pl
                   <div>
                     <b>{betLabel(b, g)}</b> <span className="muted small">{g && matchup(g)}</span>
                     {g?.status === 'final' && <div className="muted small">Final: {g.away_team} {g.away_score}, {g.home_team} {g.home_score}</div>}
+                    {b.line_move_id && b.result === 'void' && <div className="muted small">The line moved, so this bet was cancelled and your money is back.{g && isOpen(g) && <> <a href="#/bet">Bet the new line</a></>}</div>}
                   </div>
                   <div className="num">
                     {money(b.amount)}

@@ -16,7 +16,8 @@ begin
 end $$;
 insert into games (round_id, away_team, home_team, kickoff, spread, total, status) values
  (1,'Packers','Eagles', now()+interval '1 day', -4.5, 45.5, 'open'),   -- 1 not started
- (1,'Steelers','Ravens', now()-interval '1 hour', -9.5, 44, 'open');  -- 2 kicked off
+ (1,'Steelers','Ravens', now()-interval '1 hour', -9.5, 44, 'open'),  -- 2 kicked off
+ (1,'Bills','Chiefs', now()+interval '1 day', -2.5, 47, 'open');   -- 3 no bets (moving a line cancels the bets on it)
 set role authenticated;
 select pg_temp.as_user('c'); select place_bet(1,'spread','home',40);
 select pg_temp.as_user('d'); select place_bet(1,'total','over',30);
@@ -62,8 +63,9 @@ insert into invites values ('plain@x.com','Plain',false);
 select pg_temp.fails('lock early', $q$update games set status = 'locked' where id = 1$q$);
 select pg_temp.fails('score early', $q$select finalize_game(1, 10, 20)$q$);
 select pg_temp.fails('kickoff earlier', $q$update games set kickoff = now() - interval '1 minute' where id = 1$q$);
-update games set kickoff = kickoff + interval '1 hour', spread = -5 where id = 1;
-select pg_temp.eq('can still edit lines / later kickoff', (select spread from games where id = 1), -5::numeric);
+update games set kickoff = kickoff + interval '1 hour' where id = 1;
+update games set spread = -5 where id = 3;
+select pg_temp.eq('can still edit lines / later kickoff', (select spread from games where id = 3), -5::numeric);
 -- A blocked commissioner can still enter bets for others, without learning about their other bets.
 select pg_temp.eq('enter bet for dave returns nothing', (select admin_place_bet('00000000-0000-0000-0000-00000000000d',1,'spread','home',10,false)) is null, true);
 select pg_temp.eq('repeat for dave returns nothing', (select admin_place_bet('00000000-0000-0000-0000-00000000000d',1,'spread','home',5,false)) is null, true);
