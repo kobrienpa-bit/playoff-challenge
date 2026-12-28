@@ -5,6 +5,10 @@
 // While a game is playing the scores are for display only. Once the feed has shown the same final
 // score for ten minutes, the database scores the game and settles its bets (auto_finalize_from_feed).
 // A commissioner can still correct that score afterwards.
+//
+// Called by the app while someone is watching, and every minute by the database (score_tick) while a game
+// is unsettled. The database sends no sign-in, so deploy this with verify_jwt off. It takes no input and
+// only returns public scores.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 

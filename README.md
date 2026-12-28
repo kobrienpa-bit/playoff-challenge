@@ -5,6 +5,7 @@ A small web app for the NFL Playoff Challenge pool. Players sign in with an emai
 - The web app (React + Vite) is at the top level: `src/`, `index.html`, `package.json`. `VITE_DEMO=1` builds a demo with made-up data.
 - `supabase/migrations/0001_pool.sql` is the whole database: tables, rules, security. `supabase/setup-database.sql` is the same plus the commissioner invites, for pasting into the Supabase SQL Editor.
 - `supabase/migrations/0002_kickoff_sync.sql` and the `kickoff-sync` function keep kickoff times (and the betting lock) in step with the NFL schedule.
+- `supabase/migrations/0007_score_tick.sql` checks scores every minute while a game is unsettled, so games settle with nobody in the app. The `live-scores` function has to be deployed with JWT checking off for it.
 - `supabase/migrations/0006_payouts.sql` holds the payouts: the split, the cash pot, the lock and the Beat Buster raffle.
 - `tests/run.sh` checks the rules against a local Postgres.
 
