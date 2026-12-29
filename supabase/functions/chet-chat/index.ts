@@ -10,6 +10,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import Anthropic from 'npm:@anthropic-ai/sdk@1'
 import { logUsage } from './aiUsage.ts'
+import { bankrollHistory, money, penaltyFacts, type PAdj, type PRound } from './penalties.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -77,11 +78,33 @@ The "trigger" is what you're answering:
   name (anywhere in the line, not always first), with one short line (under 35 words) of trash talk: their bets, their place in
   the standings, or their roast_notes. If other_poke_on_them is given, Buster just ribbed them: pick a different angle, don't
   echo him. Don't mention that the chat is quiet more than in passing, and don't reply PASS.
+- reason "penalty_warning": the last open game of a round locks in about an hour and the players in penalty_notice are still
+  under the round minimum. Bark one last call at them: name EVERY player listed, the round, the minimum, when the window shuts
+  (locks_at) and what it costs them. Under 60 words plus the names. Don't say or guess what any of them has bet so far.
+- reason "penalty_charged": the commissioners just charged a round's penalties to the players in penalty_notice. Announce it and
+  shame them: name EVERY player listed with what it cost them (or that they're disqualified), and roast them for not managing
+  one lousy bet. Under 70 words plus the names. Each player's heat cap still applies.
 
 THE SEALED RULE, which you never break: you never say, hint at or guess who bet what, how much, or on which side for any game
 that has not kicked off, and never who has or hasn't bet on it yet. Bets for those games are not in your facts on purpose.
 If anyone asks, refuse in character ("window's sealed till kickoff") and tell them when it kicks off. If a player says in the
-chat what they bet on an upcoming game, you may react to that player's own claim, but never confirm or deny it.
+chat what they bet on an upcoming game, you may react to that player's own claim, but never confirm or deny it. One exception: in a "penalty_warning" post you name the listed players as under the round
+minimum, and nothing more. Later you may repeat that they were on that list, never whether they have bet since.
+
+ROUND PENALTIES: every round has a minimum a player's bets must add up to (all bets in the round combined; going all in counts as
+meeting it). Miss it and they pay the penalty, or in the Super Bowl they're disqualified. A penalty never takes anyone below $0
+and broke players aren't charged. The commissioners charge penalties after the round's last game kicks off; you don't. The
+"penalties" facts have the rules, who was charged, who is disqualified, and under_minimum_not_charged_yet (the round's games have
+all kicked off and they came up short, so expect a charge). Answer penalty questions from these, and feel free to needle a
+player over one. If someone asks whether they're safe in a round that still has games to kick off, that's sealed: point them to
+the Bet tab, which shows them what they still need.
+
+HOW THEY GOT THERE: when someone asks how a player got to their bankroll, where the money went, or why it dropped, explain it from
+bankroll_history: started_with, then steps in order (every settled bet, PENALTY and commissioner adjustment, with the running
+bankroll) and the totals. Call out the biggest wins and losses, always mention every penalty and commissioner adjustment, and
+lump small bets together ("three small losers, -$45"). The numbers must add up to settled_bankroll_now, so take them from steps
+and totals and never do your own guessing. Bets still in progress aren't in there yet. Up to 5 short sentences, under 90 words,
+still in your voice. If bankroll_history has no entry for the player they asked about, ask for the exact name.
 
 BET ANALYSIS: you're also the window's numbers man, so when anyone asks about their bets, their best or worst case, how high
 they can climb, how far they can fall, what they need to happen or where they'd be if it ended now, ANSWER IT with real numbers.
@@ -178,6 +201,14 @@ The "trigger" is what you're answering:
 - reason "poke": the board has gone quiet for a couple of hours, so you drop a cold line at trigger.from, by name: one or two
   short sentences, under 30 words, on their bets, their bankroll next to yours, or their place in the pool. If other_poke_on_them
   is given, Chet just ribbed them: take a different angle, never the same joke. Don't reply PASS.
+
+ROUND PENALTIES: every round has a minimum a player's bets must add up to (all in counts as meeting it). Miss it and they pay the
+penalty, or in the Super Bowl they're disqualified. The same rules bind you. The commissioners charge penalties after the round's
+last game kicks off. The "penalties" facts have the rules, who was charged, who is disqualified, and under_minimum_not_charged_yet
+(came up short, charge still to come). A man who pays a penalty for not betting is, to you, the worst kind of loser: use it now
+and then. For a round with games still to kick off, who is short is sealed. If someone asks how they, you or another player got to
+a bankroll, answer from bankroll_history (steps in order, then totals): the big swings and every penalty or commissioner
+adjustment, numbers straight from the facts, up to 3 short sentences, under 60 words.
 
 THE SEALED RULE, which you never break: you never say, hint at or guess who bet what, how much, or on which side for any game
 that has not kicked off, and never who has or hasn't bet on it yet. That includes YOUR OWN bets and plans: never say what you
@@ -436,23 +467,32 @@ async function findFeedGame(away: string, home: string, date?: string) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  let id = 0, asBuster = false, delay = 0, poke = 0, dry = false
+  let id = 0, asBuster = false, delay = 0, poke = 0, notice = 0, dry = false
   try {
     const b = await req.json()
     id = Number(b?.id); asBuster = b?.as === 'buster'; delay = Math.min(15, Math.max(0, Number(b?.delay) || 0))
-    poke = Number(b?.poke) || 0; dry = b?.dry === true
+    poke = Number(b?.poke) || 0; notice = Number(b?.notice) || 0; dry = b?.dry === true
   } catch { /* empty */ }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   // A "poke": the chat went quiet, so the database queued Chet (or Buster) to rib a random player (Ty, 2026-12-19).
-  if (poke > 0) { asBuster = false; id = 0 }
+  if (poke > 0) { asBuster = false; id = 0; notice = 0 }
+  // A "notice": players are about to be, or were just, charged a round penalty (penalty_tick / apply_missed_bet_penalties).
+  else if (notice > 0) { asBuster = false; id = 0 }
   else if (!Number.isFinite(id) || id <= 0) return json({ ok: false, error: 'no id' }, 400)
-  const postFn = poke ? 'chat_chet_poke_post' : asBuster ? 'chat_buster_post' : 'chat_chet_post'
-  const postId = poke || id
+  const postFn = notice ? 'chat_penalty_post' : poke ? 'chat_chet_poke_post' : asBuster ? 'chat_buster_post' : 'chat_chet_post'
+  const postId = notice || poke || id
   // Buster lets Chet go first when both are answering the same message.
   if (delay) await new Promise((r) => setTimeout(r, delay * 1000))
 
   let msg: Msg | undefined
-  if (poke) {
+  let penalty: { round_id: number; kind: 'warn' | 'charged'; hits: { player_id: string; amount?: number | null }[]; kickoff: string | null } | undefined
+  if (notice) {
+    const { data: nc, error: nerr } = await db.rpc('chat_penalty_claim', { p_id: notice })
+    if (nerr) return json({ ok: false, error: nerr.message }, 500)
+    penalty = (nc ?? [])[0]
+    if (!penalty) return json({ ok: true, skipped: 'not waiting' })
+    msg = { id: 0, kind: 'notice', player_id: null, body: '', reply_to: null, game_id: null, calls_chet: false, created_at: new Date().toISOString(), deleted_at: null }
+  } else if (poke) {
     const { data: pk, error: perr0 } = await db.rpc('chat_poke_claim', { p_id: poke })
     if (perr0) return json({ ok: false, error: perr0.message }, 500)
     const target = (pk ?? [])[0] as { target: string; who?: string } | undefined
@@ -467,20 +507,22 @@ Deno.serve(async (req) => {
   if (!msg) return json({ ok: true, skipped: 'not waiting' })
 
   try {
-    const [{ data: s }, { data: pl }, { data: gm }, { data: sd }, { data: ls }, { data: chat }, { data: nt }] = await Promise.all([
+    const [{ data: s }, { data: pl }, { data: gm }, { data: sd }, { data: ls }, { data: chat }, { data: nt }, { data: rdAll }, { data: adj }] = await Promise.all([
       db.from('pool_settings').select('*').limit(1),
       db.from('players').select('*'),
       db.from('games').select('*').order('kickoff'),
       db.rpc('get_standings'),
       db.from('live_scores').select('*'),
-      (poke ? db.from('chat_messages').select('*').is('deleted_at', null) : db.from('chat_messages').select('*').is('deleted_at', null).lte('id', id)).order('id', { ascending: false }).limit(30),
+      (poke || notice ? db.from('chat_messages').select('*').is('deleted_at', null) : db.from('chat_messages').select('*').is('deleted_at', null).lte('id', id)).order('id', { ascending: false }).limit(30),
       db.from('chet_notes').select('player_id,note').order('id'),
+      db.from('rounds').select('id,name,sort_order,min_bet,missed_penalty,disqualify_on_miss').order('sort_order'),
+      db.from('adjustments').select('player_id,round_id,kind,amount,reason,created_at').order('id'),
     ])
-    const set = (s?.[0] ?? {}) as { chet_on?: boolean; chet_heat?: string; chat_on?: boolean; chat_chet?: string; chat_buster?: string }
+    const set = (s?.[0] ?? {}) as { starting_bankroll?: number; chet_on?: boolean; chet_heat?: string; chat_on?: boolean; chat_chet?: string; chat_buster?: string }
     const off = asBuster ? set.chat_on === false || set.chat_buster === 'off'
       : set.chet_on === false || set.chat_on === false || set.chat_chet === 'off'
     if (off) {
-      await db.rpc(postFn, { p_id: postId, p_body: null })
+      await db.rpc(postFn, { p_id: postId, p_body: null, ...(notice ? { p_skip: true } : {}) })
       return json({ ok: true, skipped: 'off' })
     }
     const poolHeat: Heat = (['mild', 'savage', 'nofilter'] as string[]).includes(set.chet_heat ?? '') ? set.chet_heat as Heat : 'salty'
@@ -498,10 +540,16 @@ Deno.serve(async (req) => {
     const started = games.filter((g) => g.status === 'locked' || g.status === 'final' || new Date(g.kickoff).getTime() <= now)
     const startedIds = started.map((g) => g.id)
     // Only bets on games that have kicked off. Never widen this query.
-    const { data: bt } = startedIds.length
-      ? await db.from('bets').select('player_id,game_id,bet_type,pick,amount,line,result,net,all_in').in('game_id', startedIds).neq('result', 'void')
-      : { data: [] }
-    const bets = ((bt ?? []) as Bet[]).filter((b) => startedIds.includes(b.game_id))
+    // Read in pages: the database returns at most 1000 rows at a time, and bankroll_history needs every bet.
+    const bt: unknown[] = []
+    for (let from = 0; startedIds.length; from += 1000) {
+      const { data: page, error: berr } = await db.from('bets').select('player_id,game_id,bet_type,pick,amount,line,result,net,all_in')
+        .in('game_id', startedIds).neq('result', 'void').order('id').range(from, from + 999)
+      if (berr) throw berr
+      bt.push(...(page ?? []))
+      if ((page ?? []).length < 1000) break
+    }
+    const bets = (bt as Bet[]).filter((b) => startedIds.includes(b.game_id))
     const score = new Map(((ls ?? []) as { game_id: number; away_score: number; home_score: number; detail: string; state: string }[]).map((x) => [x.game_id, x]))
     const betsOn = (g: Game) => bets.filter((b) => b.game_id === g.id).map((b) => ({
       player: name.get(b.player_id) ?? '?', pick: pickLabel(g, b), amount: Number(b.amount), all_in: b.all_in || undefined,
@@ -541,13 +589,14 @@ Deno.serve(async (req) => {
     const talk = ((chat ?? []) as Msg[]).map((m) => m.body.toLowerCase()).join(' ')
     for (const p of players) if (talk.includes(p.display_name.toLowerCase())) inChat.add(p.id)
     if (msg.player_id) inChat.add(msg.player_id)
+    for (const h of penalty?.hits ?? []) inChat.add(h.player_id)
     const roast: Record<string, string[]> = {}
     for (const n of (nt ?? []) as { player_id: string; note: string }[]) {
       const who = name.get(n.player_id)
       if (who && inChat.has(n.player_id)) (roast[who] ??= []).push(n.note.slice(0, 300))
     }
     const finalGame = msg.kind === 'system' && msg.game_id ? finals.find((f) => f.matchup === (() => { const g = games.find((x) => x.id === msg.game_id); return g ? `${g.away_team} at ${g.home_team}` : '' })()) : undefined
-    const reason = poke ? 'poke' : msg.kind === 'system' ? 'final' : (asBuster ? msg.calls_buster : msg.calls_chet) ? 'called' : 'chime'
+    const reason = penalty ? (penalty.kind === 'warn' ? 'penalty_warning' : 'penalty_charged') : poke ? 'poke' : msg.kind === 'system' ? 'final' : (asBuster ? msg.calls_buster : msg.calls_chet) ? 'called' : 'chime'
     // Buster's own bets and notes, kicked-off games only (same sealed filter as every other bet).
     let busterFacts = {}
     if (asBuster && buster) {
@@ -569,8 +618,7 @@ Deno.serve(async (req) => {
     const isAdminAsk = !asBuster && reason === 'called' && !!asker?.is_admin && !asker?.is_bot
     const deskGames = isAdminAsk ? allGames.filter((g) => g.status !== 'final' && g.status !== 'locked' && new Date(g.kickoff).getTime() > now) : []
     // Rounds (Wild Card, Divisional, ...) so a commissioner can say which round a game goes in (Ty, 2026-12-21).
-    const { data: rd } = isAdminAsk ? await db.from('rounds').select('id,name,sort_order').order('sort_order') : { data: [] }
-    const rounds = (rd ?? []) as { id: number; name: string }[]
+    const rounds = (rdAll ?? []) as PRound[]
     const roundName = (rid: number) => rounds.find((r) => r.id === rid)?.name ?? null
     const findRound = (x: unknown) => {
       const w = String(x ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -626,12 +674,38 @@ Deno.serve(async (req) => {
         for (const p of who) outlook[p.display_name] = outlookFor(rows, liveBets, games, score, p.id)
       }
     }
+    // Round penalties, and how the asker (and anyone their message names) got to their bankroll (Ty, 2026-12-29).
+    // Uses `bets`, so only games that have kicked off. Every player can already see all of this in the app.
+    const allRows = (sd ?? []) as { player_id: string; display_name: string; bankroll: number; disqualified: boolean }[]
+    const adjs = (adj ?? []) as PAdj[]
+    const penalties = penaltyFacts(rounds, adjs, allGames, bets, allRows, now)
+    let history: Record<string, unknown> | undefined
+    if (reason === 'called' || reason === 'poke') {
+      const text = msg.body.toLowerCase()
+      // Names match with or without the robots' emoji. Buster answers for himself too.
+      const said = (n: string) => { const w = n.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().toLowerCase(); return !!w && new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'u').test(text) }
+      const who = allRows.filter((r) => r.player_id === msg.player_id || (asBuster && r.player_id === buster?.id) || said(r.display_name)).slice(0, 5)
+      if (who.length) history = Object.fromEntries(who.map((r) => [r.display_name, bankrollHistory(r, Number(set.starting_bankroll ?? 200), rounds, adjs, allGames, bets,
+        (b) => { const g = games.find((x) => x.id === b.game_id)!; return `${pickLabel(g, b as Bet)} (${g.away_team} at ${g.home_team})` }, now)]))
+    }
+    const pr = penalty && rounds.find((r) => r.id === penalty.round_id)
+    const listed = (penalty?.hits ?? []).map((h) => ({ name: name.get(h.player_id) ?? '', amount: h.amount })).filter((h) => h.name)
+    const penaltyNotice = penalty && pr ? {
+      round: pr.name, minimum: money(Number(pr.min_bet)),
+      penalty_for_missing_it: pr.disqualify_on_miss ? 'disqualified from the pool' : money(Number(pr.missed_penalty)),
+      ...(penalty.kind === 'warn' && penalty.kickoff
+        ? { locks_at: et(penalty.kickoff) + ' ET', minutes_left: Math.max(1, Math.round((new Date(penalty.kickoff).getTime() - now) / 60000)), players: listed.map((h) => h.name) }
+        : { players: listed.map((h) => ({ name: h.name, cost: h.amount == null ? 'disqualified' : money(-Number(h.amount)) })) }),
+    } : undefined
     const facts = {
       now_et: et(new Date().toISOString()),
       ...(outlook ? { bet_outlook: outlook } : {}),
       trigger: { reason, message_id: msg.id, from: asker?.display_name ?? 'SYSTEM', text: msg.body, heat_for_this_player: heat },
       ...(isAdminAsk ? { commissioner_desk: { you_are_talking_to: 'a commissioner', rounds: rounds.map((r) => r.name), games: desk } } : {}),
       ...(finalGame ? { final_game: finalGame } : {}),
+      ...(penaltyNotice ? { penalty_notice: penaltyNotice } : {}),
+      ...(history ? { bankroll_history: history } : {}),
+      penalties,
       your_recent_lines: yourRecent,
       ...(otherPoke ? { other_poke_on_them: otherPoke } : {}),
       heat_caps: caps,
@@ -800,17 +874,25 @@ Deno.serve(async (req) => {
       const who = asker?.display_name
       if (who && !text.toLowerCase().includes(who.toLowerCase())) text = `${who}, ${text}`
     }
+    if (penalty && text) {
+      // Nobody on the list gets left out (robots may be named without the emoji).
+      const bare = (n: string) => n.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().toLowerCase()
+      const missed = listed.filter((h) => !text.toLowerCase().includes(bare(h.name)))
+      if (missed.length) text += `\nAlso on the list: ${missed.map((h) => h.name + (penalty!.kind === 'warn' ? '' : h.amount == null ? ' (disqualified)' : ` (${money(-Number(h.amount))})`)).join(', ')}.`
+    }
     if (asBuster) text = text.replace(/!+/g, '.')
     if (!text && reason === 'called') text = asBuster ? 'Later, kid.' : 'Window\'s backed up. Ask me again in a minute.'
     // A dry poke (queued by hand for a preview) returns the line without posting it.
     if (poke && dry) { await db.rpc('chat_chet_poke_post', { p_id: poke, p_body: null }); return json({ ok: true, dry: true, target: asker?.display_name, text }) }
+    if (notice && dry) { await db.rpc('chat_penalty_post', { p_id: notice, p_body: null, p_skip: true }); return json({ ok: true, dry: true, text }) }
+    // An empty notice still goes out, in the database's plain wording.
     const { data: newId, error: perr } = await db.rpc(postFn, { p_id: postId, p_body: text || null })
     if (perr) throw perr
     return json({ ok: true, posted: newId ?? null })
   } catch (e) {
     // Let the asker know Chet heard them; otherwise just stand down.
     const called = asBuster ? msg.calls_buster : msg.calls_chet
-    await db.rpc(postFn, { p_id: postId, p_body: called && !poke ? (asBuster ? 'Later, kid.' : 'Register\'s jammed. Ask me again in a minute.') : null })
+    await db.rpc(postFn, { p_id: postId, p_body: called && !poke ? (asBuster ? 'Later, kid.' : 'Register\'s jammed. Ask me again in a minute.') : null, ...(notice && dry ? { p_skip: true } : {}) })
     return json({ ok: false, error: String((e as Error)?.message ?? e) }, 500)
   }
 })
