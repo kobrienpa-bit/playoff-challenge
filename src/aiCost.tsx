@@ -36,7 +36,7 @@ export function AiCosts() {
   return (
     <section className="card ai-cost">
       <div className="ai-h"><h2>AI costs</h2><button className="linkish" onClick={load}>Refresh</button></div>
-      <p className="muted small">What Chet, Buster and the storylines have cost on your Claude API key. Counted from {sinceText}, Eastern time.</p>
+      <p className="muted small">What the AI features have cost on your Claude API key. Counted from {sinceText}, Eastern time.</p>
       {err && <p className="error small">{err}</p>}
       {rows === null ? <p className="muted">Loading…</p> : (
         <>

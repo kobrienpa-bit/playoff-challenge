@@ -581,6 +581,16 @@ function BusterSwitch({ version, act }: { version: number; act: (fn: () => Promi
             body: "Buster disappears from the leaderboard and Table Talk, and stops betting. There's no Beat Buster raffle, so its share of the pot goes to the paid places. You can turn it back on until the pool is over.",
             confirmLabel: 'Turn it off', cancelLabel: 'Keep Buster',
           }))) return
+          // Back on with no raffle money set: beating him would pay nothing, so say so first.
+          if (v) {
+            const { data } = await supabase.rpc('get_payouts')
+            const split = (data as { split?: { raffle: number } | null } | null)?.split
+            if (split && !Number(split.raffle) && !(await ask({
+              title: 'Turn the Buster challenge back on?',
+              body: 'The Beat Buster raffle is set to 0% of the pot, so beating Buster pays nothing yet. After you turn it on, give the raffle a share in Admin > Payouts.',
+              confirmLabel: 'Turn it on', cancelLabel: 'Not yet',
+            }))) return
+          }
           if (await act(() => supabase.from('pool_settings').update({ buster_on: v }).eq('id', true), v ? 'The Buster challenge is on.' : 'The Buster challenge is off. Players no longer see Buster or the raffle.')) setOn(v)
         }} />{' '}Buster challenge is on
       </label>

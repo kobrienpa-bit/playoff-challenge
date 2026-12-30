@@ -175,6 +175,12 @@ function Line({ pl, who, sub, amt, children }: { pl: string; who: string; sub?: 
 type Act = (fn: () => PromiseLike<{ error: unknown }>, okText?: string) => Promise<boolean>
 type Text = Record<Key, string>
 const round2 = (n: number) => Math.round(n * 100) / 100
+/** Two decimals at most, still adding up to 100. */
+const tidy = (s: Split): Split => {
+  const r = Object.fromEntries(KEYS.map(([k]) => [k, round2(s[k])])) as Split
+  const top = KEYS.find(([k]) => r[k] > 0)![0]
+  return { ...r, [top]: round2(r[top] + 100 - KEYS.reduce((t, [k]) => t + r[k], 0)) }
+}
 
 export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
   const [p, setP] = useState<Payouts | null>(null)
@@ -192,14 +198,16 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
   if (err) return <div className="card error">{err}</div>
   if (!p) return <p className="muted">Loading…</p>
 
-  const saved = p.split
+  // With the Buster challenge off there's no raffle row. A raffle share saved earlier shows as already shared among the places.
+  const busterOff = p.buster_on === false, keys = busterOff ? KEYS.filter(([k]) => k !== 'raffle') : KEYS
+  const saved = p.split && busterOff && p.split.raffle > 0 ? tidy(withoutRaffle(p.split)) : p.split
   const txt: Text = draft ?? (Object.fromEntries(KEYS.map(([k]) => [k, saved ? String(Number(saved[k])) : ''])) as Text)
-  const split = Object.fromEntries(KEYS.map(([k]) => [k, Number(txt[k]) || 0])) as Split
+  const split = Object.fromEntries(KEYS.map(([k]) => [k, busterOff && k === 'raffle' ? 0 : Number(txt[k]) || 0])) as Split
   const total = round2(KEYS.reduce((t, [k]) => t + split[k], 0)), left = round2(100 - total)
   const ok = left === 0, changed = !saved || KEYS.some(([k]) => Number(saved[k]) !== split[k])
   const owe = data.players.filter((x) => x.bot_kind !== 'buster' && !x.paid).length + unpaidInvites
-  const busterOff = p.buster_on === false, rolled = busterOff && split.raffle > 0 && total === 100
-  const a = amounts(p.pot, rolled ? withoutRaffle(split) : split)
+  // Unedited, show exactly what players see, before any rounding of the percentages.
+  const a = amounts(p.pot, changed ? split : inForce(p).split!)
 
   async function save() {
     if (!(await ask({
@@ -226,9 +234,9 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
       {!p.locked && <section className="card">
         <h2>Payout split</h2>
         <div className="po-form">
-          {KEYS.map(([k, l]) => (
+          {keys.map(([k, l]) => (
             <Fragment key={k}>
-              <label htmlFor={'po-' + k}>{k === 'raffle' && <span aria-hidden="true">🎟️ </span>}{l}{k === 'raffle' && busterOff && ' (off)'}</label>
+              <label htmlFor={'po-' + k}>{k === 'raffle' && <span aria-hidden="true">🎟️ </span>}{l}</label>
               <span className="po-pct"><input id={'po-' + k} inputMode="decimal" autoComplete="off" placeholder="0" value={txt[k]}
                 onChange={(e) => setDraft({ ...txt, [k]: e.target.value.replace(/[^\d.]/g, '').replace(/^(\d*\.?\d{0,2}).*$/, '$1') })} /><i aria-hidden="true">%</i></span>
               <b className={a[k] ? '' : 'zero'}>{money(a[k])}</b>
@@ -241,7 +249,6 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
           {ok ? <b>{money(p.pot)}</b> : total > 0 && split.first + left >= 0 &&
             <button className="po-fix" onClick={() => setDraft({ ...txt, first: String(round2(split.first + left)) })}>{left > 0 ? `Add ${left}% to 1st` : `Take ${-left}% off 1st`}</button>}
         </div>
-        {rolled && <p className="muted small">The Buster challenge is off, so there's no raffle. Its {split.raffle}% is shared among the paid places by their percentages, and the amounts above include that. Turn it back on in the Chet &amp; Chat section.</p>}
         <button className={'po-save ' + (ok && changed ? 'primary' : 'dead')} disabled={!ok || !changed} onClick={save}>{ok && !changed ? '✓ Saved. Players see this now.' : 'Save payouts'}</button>
         <p className="muted small">Set 4th to 0% and players won't see a 4th place. Amounts are whole dollars, and any dollar left over goes to 1st. They go up by themselves as more people pay.</p>
       </section>}
