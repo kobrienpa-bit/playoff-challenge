@@ -77,9 +77,11 @@ export async function sendPush(sub: Subscription, data: unknown, v: Vapid, opts:
     Urgency: opts.urgency ?? 'high',
     Authorization: await vapidAuth(sub.endpoint, v, opts.key),
   }
-  if (opts.topic) headers.Topic = opts.topic.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32)
+  // Apple answers 400 unless the topic is valid base64url, and "final" (5 characters) isn't: pad to a multiple of 4.
+  if (opts.topic) { const t = opts.topic.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32); headers.Topic = t.padEnd(Math.ceil(t.length / 4) * 4, '_') }
   const res = await fetch(sub.endpoint, { method: 'POST', headers, body })
-  await res.body?.cancel()
+  if (res.status >= 400) console.log('push refused', new URL(sub.endpoint).host, res.status, (await res.text()).slice(0, 200))
+  else await res.body?.cancel()
   return res.status
 }
 
