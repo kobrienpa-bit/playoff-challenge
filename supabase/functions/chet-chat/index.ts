@@ -550,7 +550,7 @@ Deno.serve(async (req) => {
     const set = (s?.[0] ?? {}) as { starting_bankroll?: number; chet_on?: boolean; chet_heat?: string; chat_on?: boolean; chat_chet?: string; chat_buster?: string }
     const off = asBuster ? set.chat_on === false || set.chat_buster === 'off'
       : set.chet_on === false || set.chat_on === false || set.chat_chet === 'off'
-    if (off) {
+    if (off && !(fin && dry)) { // a preview is written even with Chet off
       await db.rpc(postFn, { p_id: postId, p_body: null, ...(notice ? { p_skip: true } : {}) })
       return json({ ok: true, skipped: 'off' })
     }
