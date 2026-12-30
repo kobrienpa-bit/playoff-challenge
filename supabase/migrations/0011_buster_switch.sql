@@ -15,8 +15,8 @@ create or replace function public.hidden_player() returns uuid
 language sql stable security definer set search_path = public as $$
   select id from players where bot_kind = 'buster' and not public.buster_on() limit 1;
 $$;
-revoke all on function public.buster_on(), public.hidden_player() from public, anon;
-grant execute on function public.buster_on(), public.hidden_player() to authenticated, service_role;
+revoke all on function public.buster_on(), public.hidden_player() from public;
+grant execute on function public.buster_on(), public.hidden_player() to anon, authenticated, service_role; -- the read rules below call them
 
 -- Restrictive rules come on top of the existing ones, and hold for commissioners too.
 do $$ declare t record; begin
