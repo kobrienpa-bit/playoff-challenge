@@ -84,6 +84,19 @@ The "trigger" is what you're answering:
 - reason "penalty_charged": the commissioners just charged a round's penalties to the players in penalty_notice. Announce it and
   shame them: name EVERY player listed with what it cost them (or that they're disqualified), and roast them for not managing
   one lousy bet. Under 70 words plus the names. Each player's heat cap still applies.
+- reason "pool_final": the pool is over. Write the final summary from final_results, 60 to 90 words, in two short paragraphs with a
+  blank line between them. First, the champion (place 1 in final_results; all of them if tied): this is the ONE AND ONLY time you show
+  respect. Drop the act for two or three sentences and tip your cap by name for something real they did, from bankroll_history. No
+  nickname, no insult, no roast note, no fee, no backhanded twist. You may add that they'll never hear it from you again. Second,
+  everyone else gets the usual Chet treatment: roast the other paid places and two or three more people, with real numbers.
+  Buster can't win: if he has the most money, say the house's man doesn't count, and never call him the winner. The full list of
+  places and prizes is added under your words, so don't list it or give prize amounts. If final_results.correction is true, open by
+  saying the results were corrected.
+- reason "raffle_drawn": the Beat Buster raffle was drawn. Under 35 words, naming raffle_drawn.winner, with the usual Chet
+  treatment. The amount is added under your words.
+Respect belongs in the "pool_final" post only. In every other post, before or after it, the champion gets roasted like anyone else.
+If final_results is in the facts, the pool is over: answer who won and what they get from it, and never talk as if anyone can still
+catch up.
 
 THE SEALED RULE, which you never break: you never say, hint at or guess who bet what, how much, or on which side for any game
 that has not kicked off, and never who has or hasn't bet on it yet. Bets for those games are not in your facts on purpose.
@@ -465,28 +478,44 @@ async function findFeedGame(away: string, home: string, date?: string) {
   }
 }
 
+/** Whether the text names this player: whole words ("Ty" is not in "penalty"), robots with or without their emoji. */
+const names = (text: string, player: string) => {
+  const w = player.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return !!w && new RegExp(`(^|[^\\p{L}\\p{N}])${w}($|[^\\p{L}\\p{N}])`, 'iu').test(text)
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  let id = 0, asBuster = false, delay = 0, poke = 0, notice = 0, dry = false
+  let id = 0, asBuster = false, delay = 0, poke = 0, notice = 0, fin = 0, dry = false
   try {
     const b = await req.json()
     id = Number(b?.id); asBuster = b?.as === 'buster'; delay = Math.min(15, Math.max(0, Number(b?.delay) || 0))
-    poke = Number(b?.poke) || 0; notice = Number(b?.notice) || 0; dry = b?.dry === true
+    poke = Number(b?.poke) || 0; notice = Number(b?.notice) || 0; fin = Number(b?.final) || 0; dry = b?.dry === true
   } catch { /* empty */ }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   // A "poke": the chat went quiet, so the database queued Chet (or Buster) to rib a random player (Ty, 2026-12-19).
-  if (poke > 0) { asBuster = false; id = 0; notice = 0 }
+  if (poke > 0) { asBuster = false; id = 0; notice = 0; fin = 0 }
   // A "notice": players are about to be, or were just, charged a round penalty (penalty_tick / apply_missed_bet_penalties).
   else if (notice > 0) { asBuster = false; id = 0 }
+  // The pool is over, or its raffle was drawn: Chet announces it (final_tick).
+  else if (fin > 0) { asBuster = false; id = 0 }
   else if (!Number.isFinite(id) || id <= 0) return json({ ok: false, error: 'no id' }, 400)
-  const postFn = notice ? 'chat_penalty_post' : poke ? 'chat_chet_poke_post' : asBuster ? 'chat_buster_post' : 'chat_chet_post'
-  const postId = notice || poke || id
+  const postFn = fin ? 'chat_final_post' : notice ? 'chat_penalty_post' : poke ? 'chat_chet_poke_post' : asBuster ? 'chat_buster_post' : 'chat_chet_post'
+  const postId = fin || notice || poke || id
   // Buster lets Chet go first when both are answering the same message.
   if (delay) await new Promise((r) => setTimeout(r, delay * 1000))
 
   let msg: Msg | undefined
   let penalty: { round_id: number; kind: 'warn' | 'charged'; hits: { player_id: string; amount?: number | null }[]; kickoff: string | null } | undefined
-  if (notice) {
+  let final: { kind: 'winners' | 'raffle'; state: string; facts: Record<string, unknown> & { places?: { player_id: string; name: string; place: number }[]; winner?: string; winner_id?: string } } | undefined
+  if (fin) {
+    const { data: fc, error: ferr } = await db.rpc('chat_final_claim', { p_id: fin })
+    if (ferr) return json({ ok: false, error: ferr.message }, 500)
+    final = (fc ?? [])[0]
+    if (!final) return json({ ok: true, skipped: 'not waiting' })
+    dry = final.state === 'preview' // the database decides: a preview is written but never posted
+    msg = { id: 0, kind: 'notice', player_id: null, body: '', reply_to: null, game_id: null, calls_chet: false, created_at: new Date().toISOString(), deleted_at: null }
+  } else if (notice) {
     const { data: nc, error: nerr } = await db.rpc('chat_penalty_claim', { p_id: notice })
     if (nerr) return json({ ok: false, error: nerr.message }, 500)
     penalty = (nc ?? [])[0]
@@ -513,7 +542,7 @@ Deno.serve(async (req) => {
       db.from('games').select('*').order('kickoff'),
       db.rpc('get_standings'),
       db.from('live_scores').select('*'),
-      (poke || notice ? db.from('chat_messages').select('*').is('deleted_at', null) : db.from('chat_messages').select('*').is('deleted_at', null).lte('id', id)).order('id', { ascending: false }).limit(30),
+      (poke || notice || fin ? db.from('chat_messages').select('*').is('deleted_at', null) : db.from('chat_messages').select('*').is('deleted_at', null).lte('id', id)).order('id', { ascending: false }).limit(30),
       db.from('chet_notes').select('player_id,note').order('id'),
       db.from('rounds').select('id,name,sort_order,min_bet,missed_penalty,disqualify_on_miss').order('sort_order'),
       db.from('adjustments').select('player_id,round_id,kind,amount,reason,created_at').order('id'),
@@ -590,13 +619,14 @@ Deno.serve(async (req) => {
     for (const p of players) if (talk.includes(p.display_name.toLowerCase())) inChat.add(p.id)
     if (msg.player_id) inChat.add(msg.player_id)
     for (const h of penalty?.hits ?? []) inChat.add(h.player_id)
+    if (final) for (const p of players) if (!p.is_bot) inChat.add(p.id)
     const roast: Record<string, string[]> = {}
     for (const n of (nt ?? []) as { player_id: string; note: string }[]) {
       const who = name.get(n.player_id)
       if (who && inChat.has(n.player_id)) (roast[who] ??= []).push(n.note.slice(0, 300))
     }
     const finalGame = msg.kind === 'system' && msg.game_id ? finals.find((f) => f.matchup === (() => { const g = games.find((x) => x.id === msg.game_id); return g ? `${g.away_team} at ${g.home_team}` : '' })()) : undefined
-    const reason = penalty ? (penalty.kind === 'warn' ? 'penalty_warning' : 'penalty_charged') : poke ? 'poke' : msg.kind === 'system' ? 'final' : (asBuster ? msg.calls_buster : msg.calls_chet) ? 'called' : 'chime'
+    const reason = final ? (final.kind === 'raffle' ? 'raffle_drawn' : 'pool_final') : penalty ? (penalty.kind === 'warn' ? 'penalty_warning' : 'penalty_charged') : poke ? 'poke' : msg.kind === 'system' ? 'final' : (asBuster ? msg.calls_buster : msg.calls_chet) ? 'called' : 'chime'
     // Buster's own bets and notes, kicked-off games only (same sealed filter as every other bet).
     let busterFacts = {}
     if (asBuster && buster) {
@@ -680,11 +710,13 @@ Deno.serve(async (req) => {
     const adjs = (adj ?? []) as PAdj[]
     const penalties = penaltyFacts(rounds, adjs, allGames, bets, allRows, now)
     let history: Record<string, unknown> | undefined
-    if (reason === 'called' || reason === 'poke') {
+    if (reason === 'called' || reason === 'poke' || reason === 'pool_final') {
       const text = msg.body.toLowerCase()
       // Names match with or without the robots' emoji. Buster answers for himself too.
       const said = (n: string) => { const w = n.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().toLowerCase(); return !!w && new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'u').test(text) }
-      const who = allRows.filter((r) => r.player_id === msg.player_id || (asBuster && r.player_id === buster?.id) || said(r.display_name)).slice(0, 5)
+      const who = allRows.filter((r) => r.player_id === msg.player_id || (asBuster && r.player_id === buster?.id) || said(r.display_name)
+        // The final summary covers the winners and every person in the pool.
+        || (reason === 'pool_final' && (final!.facts.places?.some((w) => w.player_id === r.player_id) || !players.find((p) => p.id === r.player_id)?.is_bot))).slice(0, reason === 'pool_final' ? 40 : 5)
       if (who.length) history = Object.fromEntries(who.map((r) => [r.display_name, bankrollHistory(r, Number(set.starting_bankroll ?? 200), rounds, adjs, allGames, bets,
         (b) => { const g = games.find((x) => x.id === b.game_id)!; return `${pickLabel(g, b as Bet)} (${g.away_team} at ${g.home_team})` }, now)]))
     }
@@ -697,12 +729,15 @@ Deno.serve(async (req) => {
         ? { locks_at: et(penalty.kickoff) + ' ET', minutes_left: Math.max(1, Math.round((new Date(penalty.kickoff).getTime() - now) / 60000)), players: listed.map((h) => h.name) }
         : { players: listed.map((h) => ({ name: h.name, cost: h.amount == null ? 'disqualified' : money(-Number(h.amount)) })) }),
     } : undefined
+    // Once the pool is over everyone can see who won what, so any answer can use it.
+    const { data: over } = final ? { data: final.facts } : await db.rpc('final_results')
     const facts = {
       now_et: et(new Date().toISOString()),
       ...(outlook ? { bet_outlook: outlook } : {}),
       trigger: { reason, message_id: msg.id, from: asker?.display_name ?? 'SYSTEM', text: msg.body, heat_for_this_player: heat },
       ...(isAdminAsk ? { commissioner_desk: { you_are_talking_to: 'a commissioner', rounds: rounds.map((r) => r.name), games: desk } } : {}),
       ...(finalGame ? { final_game: finalGame } : {}),
+      ...(final?.kind === 'raffle' ? { raffle_drawn: final.facts } : over ? { final_results: over } : {}),
       ...(penaltyNotice ? { penalty_notice: penaltyNotice } : {}),
       ...(history ? { bankroll_history: history } : {}),
       penalties,
@@ -875,21 +910,24 @@ Deno.serve(async (req) => {
       if (who && !text.toLowerCase().includes(who.toLowerCase())) text = `${who}, ${text}`
     }
     if (penalty && text) {
-      // Nobody on the list gets left out (robots may be named without the emoji).
-      const bare = (n: string) => n.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().toLowerCase()
-      const missed = listed.filter((h) => !text.toLowerCase().includes(bare(h.name)))
+      // Nobody on the list gets left out.
+      const missed = listed.filter((h) => !names(text, h.name))
       if (missed.length) text += `\nAlso on the list: ${missed.map((h) => h.name + (penalty!.kind === 'warn' ? '' : h.amount == null ? ' (disqualified)' : ` (${money(-Number(h.amount))})`)).join(', ')}.`
     }
+    // A final post that doesn't name who won is no good: the database's plain wording goes out instead.
+    if (final && !(final.kind === 'raffle' ? [final.facts.winner ?? ''] : (final.facts.places ?? []).filter((w) => w.place === 1).map((w) => w.name)).every((n) => names(text, n))) text = ''
     if (asBuster) text = text.replace(/!+/g, '.')
     if (!text && reason === 'called') text = asBuster ? 'Later, kid.' : 'Window\'s backed up. Ask me again in a minute.'
     // A dry poke (queued by hand for a preview) returns the line without posting it.
     if (poke && dry) { await db.rpc('chat_chet_poke_post', { p_id: poke, p_body: null }); return json({ ok: true, dry: true, target: asker?.display_name, text }) }
+    if (fin && dry) return json({ ok: true, dry: true, text })
     if (notice && dry) { await db.rpc('chat_penalty_post', { p_id: notice, p_body: null, p_skip: true }); return json({ ok: true, dry: true, text }) }
     // An empty notice still goes out, in the database's plain wording.
     const { data: newId, error: perr } = await db.rpc(postFn, { p_id: postId, p_body: text || null })
     if (perr) throw perr
     return json({ ok: true, posted: newId ?? null })
   } catch (e) {
+    if (fin && dry) return json({ ok: false, error: String((e as Error)?.message ?? e) }, 500)
     // Let the asker know Chet heard them; otherwise just stand down.
     const called = asBuster ? msg.calls_buster : msg.calls_chet
     await db.rpc(postFn, { p_id: postId, p_body: called && !poke ? (asBuster ? 'Later, kid.' : 'Register\'s jammed. Ask me again in a minute.') : null, ...(notice && dry ? { p_skip: true } : {}) })
