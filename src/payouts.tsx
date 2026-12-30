@@ -18,6 +18,8 @@ const PLACES: Key[] = ['first', 'second', 'third', 'fourth']
 /** What get_payouts returns. `sent` is there for commissioners only. */
 export type Payouts = {
   split: Split | null; fee: number; paid: number; pot: number; locked: boolean; over: boolean
+  /** False while the Buster challenge is switched off: no raffle, and its share goes to the paid places. */
+  buster_on?: boolean
   raffle_winner: string | null; raffle_at: string | null; raffle_by_hand: boolean; sent?: string[]
 }
 
@@ -31,7 +33,7 @@ export function amounts(pot: number, s: Split): Split {
   return r
 }
 
-/** The split once nobody beat Buster: his raffle's share goes to the paid places, by their own shares. */
+/** The split when there's no raffle to draw (nobody beat Buster, or his challenge is off): his raffle's share goes to the paid places, by their own shares. */
 export function withoutRaffle(s: Split): Split {
   const places = PLACES.reduce((t, k) => t + s[k], 0)
   if (!places) return { ...s, first: 100, raffle: 0 }
@@ -59,13 +61,18 @@ export function winners(spots: Spot[], buster: string | undefined, a: Split): Wi
   return out
 }
 
+/** With the Buster challenge off, the split that counts has no raffle in it. The saved one stays as it was. */
+const inForce = (p: Payouts): Payouts => (p.buster_on === false && p.split && p.split.raffle > 0 ? { ...p, split: withoutRaffle(p.split) } : p)
+/** A share as people read it: 44.44444 is 44.4. */
+const pct = (n: number) => Math.round(n * 10) / 10
+
 /** The payouts everyone sees. Null while loading, or until Kevin has saved a split. */
 export function usePayouts(version: number) {
   const [p, setP] = useState<Payouts | null>(null)
   useEffect(() => {
     let on = true
     // On an error keep what's showing: the tags are an extra, and the next refresh tries again.
-    supabase.rpc('get_payouts').then(({ data, error }) => { if (on && !error) setP(data as Payouts | null) })
+    supabase.rpc('get_payouts').then(({ data, error }) => { if (on && !error) setP(data ? inForce(data as Payouts) : null) })
     return () => { on = false }
   }, [version])
   return p
@@ -145,13 +152,13 @@ export function PayoutRules({ data }: { data: PoolData }) {
       <div className="po-big"><small>CASH POT</small><b>{money(p.pot)}</b><span>{p.paid} paid × {money(p.fee)}. All of it gets paid out.</span></div>
       {done
         ? wins.map((w) => <Line key={w.id} pl={(w.tied ? 'T' : '') + ordinal(w.place)} who={name(w.id)} amt={w.amount} />)
-        : PLACES.filter((k) => s[k] > 0).map((k) => <Line key={k} pl={ordinal(PLACES.indexOf(k) + 1)} who={`${Number(s[k])}% of the pot`} amt={a[k]} />)}
+        : PLACES.filter((k) => s[k] > 0).map((k) => <Line key={k} pl={ordinal(PLACES.indexOf(k) + 1)} who={`${pct(Number(s[k]))}% of the pot`} amt={a[k]} />)}
       {s.raffle > 0 && <Line pl="🎟️" who={p.raffle_winner ? name(p.raffle_winner) : 'Beat Buster raffle'}
         sub={p.raffle_winner ? `Raffle winner, 1 of ${entered} who beat Buster` : done ? `${entered} entered. The winner hasn't been drawn yet.` : `${Number(s.raffle)}% of the pot`} amt={a.raffle} />}
       <ul>
         {!p.locked && <li>The pot and the payouts go up as Kevin collects more entries.</li>}
         {p.split.raffle > 0 && <li><b className="rl-k">Beat Buster raffle</b> Finish the Super Bowl with more money than Buster, or don't bust before he does, and you're entered. One name is drawn, and that player gets the raffle money. If nobody beats him, it goes to the paid places, split by their shares.</li>}
-        <li><b className="rl-k">Buster</b> He's the house, so he can't win cash. If he finishes in a paid place, the next player moves up.</li>
+        {p.buster_on !== false && <li><b className="rl-k">Buster</b> He's the house, so he can't win cash. If he finishes in a paid place, the next player moves up.</li>}
         <li><b className="rl-k">Ties</b> Tied players add up the money for the places they cover and split it evenly.</li>
       </ul>
     </div>
@@ -191,12 +198,13 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
   const total = round2(KEYS.reduce((t, [k]) => t + split[k], 0)), left = round2(100 - total)
   const ok = left === 0, changed = !saved || KEYS.some(([k]) => Number(saved[k]) !== split[k])
   const owe = data.players.filter((x) => x.bot_kind !== 'buster' && !x.paid).length + unpaidInvites
-  const a = amounts(p.pot, split)
+  const busterOff = p.buster_on === false, rolled = busterOff && split.raffle > 0 && total === 100
+  const a = amounts(p.pot, rolled ? withoutRaffle(split) : split)
 
   async function save() {
     if (!(await ask({
       title: 'Show these payouts to everyone?',
-      body: KEYS.filter(([k]) => split[k] > 0).map(([k, l]) => `${l} ${money(a[k])}`).join(', ') + '.',
+      body: KEYS.filter(([k]) => a[k] > 0).map(([k, l]) => `${l} ${money(a[k])}`).join(', ') + '.',
       confirmLabel: 'Save payouts', cancelLabel: 'Not yet',
     }))) return
     if (await act(() => supabase.rpc('set_payouts', { p_first: split.first, p_second: split.second, p_third: split.third, p_fourth: split.fourth, p_raffle: split.raffle }), 'Payouts saved. Players see them on the Rules page and the leaderboard.')) setDraft(null)
@@ -210,7 +218,7 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
         <p className="muted small">
           {p.locked ? 'Payouts are locked, so nothing changes while you pay people.' : <>
             {owe > 0 ? `${owe} ${owe === 1 ? 'person hasn\'t' : 'people haven\'t'} paid yet. With everyone in, the pot would be ${money(p.pot + owe * p.fee)}. ` : 'Everyone has paid. '}
-            Counts the Paid boxes on the Players tab. Buster doesn't count.</>}
+            Counts the Paid boxes on the Players tab.{!busterOff && " Buster doesn't count."}</>}
         </p>
         {p.locked && !p.raffle_winner && !p.sent?.length && <button className="link po-undo" onClick={() => act(() => supabase.rpc('lock_payouts', { p_on: false }), 'Payouts are unlocked.')}>Unlock</button>}
       </section>
@@ -220,10 +228,10 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
         <div className="po-form">
           {KEYS.map(([k, l]) => (
             <Fragment key={k}>
-              <label htmlFor={'po-' + k}>{k === 'raffle' && <span aria-hidden="true">🎟️ </span>}{l}</label>
+              <label htmlFor={'po-' + k}>{k === 'raffle' && <span aria-hidden="true">🎟️ </span>}{l}{k === 'raffle' && busterOff && ' (off)'}</label>
               <span className="po-pct"><input id={'po-' + k} inputMode="decimal" autoComplete="off" placeholder="0" value={txt[k]}
                 onChange={(e) => setDraft({ ...txt, [k]: e.target.value.replace(/[^\d.]/g, '').replace(/^(\d*\.?\d{0,2}).*$/, '$1') })} /><i aria-hidden="true">%</i></span>
-              <b className={split[k] ? '' : 'zero'}>{money(a[k])}</b>
+              <b className={a[k] ? '' : 'zero'}>{money(a[k])}</b>
             </Fragment>
           ))}
         </div>
@@ -233,14 +241,15 @@ export function PayoutsAdmin({ data, act }: { data: PoolData; act: Act }) {
           {ok ? <b>{money(p.pot)}</b> : total > 0 && split.first + left >= 0 &&
             <button className="po-fix" onClick={() => setDraft({ ...txt, first: String(round2(split.first + left)) })}>{left > 0 ? `Add ${left}% to 1st` : `Take ${-left}% off 1st`}</button>}
         </div>
+        {rolled && <p className="muted small">The Buster challenge is off, so there's no raffle. Its {split.raffle}% is shared among the paid places by their percentages, and the amounts above include that. Turn it back on in the Chet &amp; Chat section.</p>}
         <button className={'po-save ' + (ok && changed ? 'primary' : 'dead')} disabled={!ok || !changed} onClick={save}>{ok && !changed ? '✓ Saved. Players see this now.' : 'Save payouts'}</button>
         <p className="muted small">Set 4th to 0% and players won't see a 4th place. Amounts are whole dollars, and any dollar left over goes to 1st. They go up by themselves as more people pay.</p>
       </section>}
 
-      {p.over && saved && !changed && rows.length > 0 && <Finish p={p} rows={rows} players={data.players} act={act} />}
+      {p.over && saved && !changed && rows.length > 0 && <Finish p={inForce(p)} rows={rows} players={data.players} act={act} />}
       {!p.over && <section className="card">
         <h2>After the Super Bowl</h2>
-        <p className="muted small">Once the last game is final, this is where you lock the payouts, draw the Beat Buster raffle and tick off each person as you pay them.</p>
+        <p className="muted small">Once the last game is final, this is where you lock the payouts, {!busterOff && 'draw the Beat Buster raffle '}and tick off each person as you pay them.</p>
       </section>}
     </>
   )

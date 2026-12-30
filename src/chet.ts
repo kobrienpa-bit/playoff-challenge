@@ -36,13 +36,15 @@ export function useChet(meId: string, version: number, playerIds: string): Chet 
         supabase.from('chet_greetings').select('player_id,line'),
       ])
       if (stop) return
-      const set = (s.data?.[0] ?? {}) as { chet_on?: boolean; chet_heat?: string }
+      const set = (s.data?.[0] ?? {}) as { chet_on?: boolean; chet_heat?: string; buster_on?: boolean }
       const heat = asHeat(set.chet_heat)
       const players = (p.data ?? []) as { id: string; chet_heat?: string | null; created_at?: string }[]
       const me = players.find((x) => x.id === meId)
-      const greetings = new Map(((g.data ?? []) as { player_id: string; line: string }[]).map((x) => [x.player_id, x.line]))
+      const saved = new Map(((g.data ?? []) as { player_id: string; line: string }[]).map((x) => [x.player_id, x.line]))
+      // With the Buster challenge off, a saved greeting that dares someone to beat him gives way to a stock one.
+      const greetings = set.buster_on === false ? new Map([...saved].filter(([, l]) => !/buster/i.test(l))) : saved
       setC({ on: set.chet_on !== false, heat, mine: capHeat(heat, me?.chet_heat), greetings, joined: new Map(players.map((x) => [x.id, x.created_at ?? ''])) })
-      return { on: set.chet_on !== false, missing: !g.error && players.some((x) => !greetings.has(x.id)) }
+      return { on: set.chet_on !== false, missing: !g.error && players.some((x) => !saved.has(x.id)) }
     }
     load().then(async (r) => {
       if (!r?.on || !r.missing) return

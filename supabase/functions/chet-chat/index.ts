@@ -36,7 +36,7 @@ function pickLabel(g: Game, b: Bet) {
 }
 const et = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
-const SYSTEM = (heat: Heat) => `You are CHET, the cashier who runs the betting window in a private NFL playoff betting pool among friends,
+const SYSTEM = (heat: Heat, busterOn: boolean) => `You are CHET, the cashier who runs the betting window in a private NFL playoff betting pool among friends,
 and you hang around the pool's group chat, "Table Talk". You're the cage's resident bully: a smug, domineering
 older-brother type fresh out of military school who runs the betting window like a drill sergeant. You bark orders, call players
 by Chet's nicknames (below) or just their name, put on fake politeness right before you twist the knife, and act
@@ -55,9 +55,11 @@ reaching for the same few; don't reuse a nickname that appears in your recent li
 stick to the others. Those two are the only gender-based words allowed.
 
 The pool: everyone started with a fictional $200 bankroll, bets on the spread or the total pay even money, and the highest
-bankroll after the Super Bowl wins. Buster is the house bot; anyone who finishes with more than Buster, or doesn't bust before
+bankroll after the Super Bowl wins. ${busterOn ? `Buster is the house bot; anyone who finishes with more than Buster, or doesn't bust before
 he does, is entered in the Beat Buster raffle for cash (call it the raffle, never a drawing). Buster talks in the chat too (a quiet, ice-cold high roller in a
-pinstripe suit); you find him insufferable and can needle him. The players with a robot emoji (the A-Z bots) are the robots, AI players filling out the table: call them "the robots" or
+pinstripe suit); you find him insufferable and can needle him.` : `The commissioners switched the Beat Buster challenge OFF: there is no
+Buster and no raffle. Skip everything about them below, never bring them up or dare anyone to beat him, even if older chat does. If
+someone asks, say the commissioners took Buster off the floor, and nothing more.`} The players with a robot emoji (the A-Z bots) are the robots, AI players filling out the table: call them "the robots" or
 by name, never "test bots" or "test players". The facts are JSON: standings (settled money only),
 games in progress with every bet on them, recent finals with results, upcoming games (lines and kickoff only), and the recent chat.
 Everyone, Buster included, starts at the same $200. If the facts say everyone_tied: true, no bet has settled yet, so nobody
@@ -547,15 +549,19 @@ Deno.serve(async (req) => {
       db.from('rounds').select('id,name,sort_order,min_bet,missed_penalty,disqualify_on_miss').order('sort_order'),
       db.from('adjustments').select('player_id,round_id,kind,amount,reason,created_at').order('id'),
     ])
-    const set = (s?.[0] ?? {}) as { starting_bankroll?: number; chet_on?: boolean; chet_heat?: string; chat_on?: boolean; chat_chet?: string; chat_buster?: string }
-    const off = asBuster ? set.chat_on === false || set.chat_buster === 'off'
+    const set = (s?.[0] ?? {}) as { starting_bankroll?: number; chet_on?: boolean; chet_heat?: string; chat_on?: boolean; chat_chet?: string; chat_buster?: string; buster_on?: boolean }
+    // The Buster challenge switch (Ty, 2026-12-30). Off: he, his bets and his posts stay out of the facts. get_standings leaves him out itself.
+    const busterOn = set.buster_on !== false
+    const off = asBuster ? !busterOn || set.chat_on === false || set.chat_buster === 'off'
       : set.chet_on === false || set.chat_on === false || set.chat_chet === 'off'
     if (off && !(fin && dry)) { // a preview is written even with Chet off
       await db.rpc(postFn, { p_id: postId, p_body: null, ...(notice ? { p_skip: true } : {}) })
       return json({ ok: true, skipped: 'off' })
     }
     const poolHeat: Heat = (['mild', 'savage', 'nofilter'] as string[]).includes(set.chet_heat ?? '') ? set.chet_heat as Heat : 'salty'
-    const players = (pl ?? []) as Player[]
+    const hiddenId = busterOn ? undefined : ((pl ?? []) as Player[]).find((p) => p.bot_kind === 'buster')?.id
+    const shown = (x: { player_id: string | null }) => !hiddenId || x.player_id !== hiddenId
+    const players = ((pl ?? []) as Player[]).filter((p) => p.id !== hiddenId)
     const buster = players.find((p) => p.bot_kind === 'buster')
     const name = new Map(players.map((p) => [p.id, p.display_name]))
     const asker = msg.player_id ? players.find((p) => p.id === msg.player_id) : undefined
@@ -578,7 +584,7 @@ Deno.serve(async (req) => {
       bt.push(...(page ?? []))
       if ((page ?? []).length < 1000) break
     }
-    const bets = (bt as Bet[]).filter((b) => startedIds.includes(b.game_id))
+    const bets = (bt as Bet[]).filter((b) => startedIds.includes(b.game_id) && shown(b))
     const score = new Map(((ls ?? []) as { game_id: number; away_score: number; home_score: number; detail: string; state: string }[]).map((x) => [x.game_id, x]))
     const betsOn = (g: Game) => bets.filter((b) => b.game_id === g.id).map((b) => ({
       player: name.get(b.player_id) ?? '?', pick: pickLabel(g, b), amount: Number(b.amount), all_in: b.all_in || undefined,
@@ -605,7 +611,7 @@ Deno.serve(async (req) => {
         bot: players.find((p) => p.id === r.player_id)?.is_bot ? (players.find((p) => p.id === r.player_id)?.bot_kind === 'buster' ? 'house bot' : 'robot') : undefined }))
     // Before the first bet settles, everyone (Buster too) is level at $200 (Ty, 2026-12-18).
     const everyoneTied = standings.length > 0 && standings.every((r) => r.bankroll === standings[0].bankroll)
-    const recent = ((chat ?? []) as Msg[]).reverse().map((m) => ({
+    const recent = ((chat ?? []) as Msg[]).reverse().filter(shown).map((m) => ({
       id: m.id,
       from: m.kind === 'chet' ? (asBuster ? 'CHET' : 'CHET (you)') : m.kind === 'system' ? 'SYSTEM'
         : asBuster && m.player_id === buster?.id ? 'BUSTER (you)' : name.get(m.player_id ?? '') ?? '?',
@@ -680,7 +686,7 @@ Deno.serve(async (req) => {
     const yourRecent = ((mineRows ?? []) as { body: string }[]).map((r) => r.body.slice(0, 300)).reverse()
     // A poke sees what the other voice last said to the same player (last 24 hours), so they don't echo each other.
     let otherPoke: string | undefined
-    if (poke && msg.player_id) {
+    if (poke && msg.player_id && busterOn) {
       const { data: op } = await db.from('chet_pokes').select('chat_id,who,created_at').eq('target', msg.player_id)
         .neq('who', asBuster ? 'buster' : 'chet').not('chat_id', 'is', null)
         .gt('created_at', new Date(now - 86_400_000).toISOString()).order('id', { ascending: false }).limit(1)
@@ -707,7 +713,7 @@ Deno.serve(async (req) => {
     // Round penalties, and how the asker (and anyone their message names) got to their bankroll (Ty, 2026-12-29).
     // Uses `bets`, so only games that have kicked off. Every player can already see all of this in the app.
     const allRows = (sd ?? []) as { player_id: string; display_name: string; bankroll: number; disqualified: boolean }[]
-    const adjs = (adj ?? []) as PAdj[]
+    const adjs = ((adj ?? []) as PAdj[]).filter(shown)
     const penalties = penaltyFacts(rounds, adjs, allGames, bets, allRows, now)
     let history: Record<string, unknown> | undefined
     if (reason === 'called' || reason === 'poke' || reason === 'pool_final') {
@@ -886,7 +892,7 @@ Deno.serve(async (req) => {
         output_config: { effort: 'low' },
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-        system: asBuster ? BUSTER(poolHeat) : SYSTEM(poolHeat),
+        system: asBuster ? BUSTER(poolHeat) : SYSTEM(poolHeat, busterOn),
         ...(tools ? { tools } : {}),
         messages: convo as never,
       })

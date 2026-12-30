@@ -8,6 +8,7 @@ A small web app for the NFL Playoff Challenge pool. Players sign in with an emai
 - `supabase/migrations/0007_score_tick.sql` checks scores every minute while a game is unsettled, so games settle with nobody in the app. The `live-scores` function has to be deployed with JWT checking off for it.
 - `supabase/migrations/0009_final_summary.sql` has Chet post the final winners, and sends the final phone alert, once the last round is settled and any disqualifications are charged.
 - `supabase/migrations/0006_payouts.sql` holds the payouts: the split, the cash pot, the lock and the Beat Buster raffle.
+- `supabase/migrations/0011_buster_switch.sql` is the Buster challenge switch (Admin, next to the Table Talk settings). Off hides Buster everywhere and shares the raffle's money among the paid places.
 - `tests/run.sh` checks the rules against a local Postgres.
 
 Hosting: Vercel builds this repository on every push (`npm run build`, output `dist`). The database and sign-in run on Supabase; sign-in emails go through Resend SMTP.

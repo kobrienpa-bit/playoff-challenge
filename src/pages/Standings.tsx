@@ -34,7 +34,7 @@ import { useChet, type Chet } from '../chet'
 import { BustedCard, ChetDesk, MemberCard } from '../chetUi'
 import { RealName } from '../names'
 import { CashAt, CashKey, CashTag, CashTags, usePayouts } from '../payouts'
-import { BusterProvider, PName, TicketKey, YouVsBuster } from '../buster'
+import { busterOf, BusterProvider, PName, TicketKey, YouVsBuster } from '../buster'
 
 export default function Standings({ data, me }: { data: PoolData; me: Player }) {
   const [rows, setRows] = useState<Standing[]>([])
@@ -745,7 +745,7 @@ function Quiet({ rows, games, rounds, myBets, me, now, chet, players }: {
         </table>
         <ShowingNote filt={filt} n={shown.size} total={active} />
         <CashKey />
-        <p className={'muted small' + (active > 12 ? ' note' : '')}>Bankroll counts finished games only. Bets on games that haven't started stay hidden. Best and worst case scenarios show up here once a game kicks off. Tap a player to see their bets. Tap Buster's name to see how to beat him.</p>
+        <p className={'muted small' + (active > 12 ? ' note' : '')}>Bankroll counts finished games only. Bets on games that haven't started stay hidden. Best and worst case scenarios show up here once a game kicks off. Tap a player to see their bets.{busterOf(players) && " Tap Buster's name to see how to beat him."}</p>
       </section>
       {mine && !mine.disqualified && myRank !== null && (
         <PinnedMe onJump={jump} enabled={active > 12}>

@@ -7,12 +7,12 @@ const H = 3600_000
 const now = Date.now()
 const iso = (ms: number) => new Date(ms).toISOString()
 
-const ids = { kevin: 'p-kevin', ty: 'p-ty', brian: 'p-brian', dave: 'p-dave', rachelle: 'p-rachelle', mike: 'p-mike' }
+const ids = { kevin: 'p-kevin', ty: 'p-ty', brian: 'p-brian', dave: 'p-dave', rachelle: 'p-rachelle', mike: 'p-mike', buster: 'p-buster' }
 let me = ids.kevin
 const listeners: ((e: string, s: unknown) => void)[] = []
 
 const db: Record<string, Row[]> = {
-  pool_settings: [{ id: true, pay_nag_locked: false, pool_name: 'NFL Playoff Challenge', starting_bankroll: 200, entry_fee: 40, payment_note: '' }],
+  pool_settings: [{ id: true, pay_nag_locked: false, pool_name: 'NFL Playoff Challenge', starting_bankroll: 200, entry_fee: 40, payment_note: '', buster_on: true, chat_buster: 'sometimes' }],
   invites: [{ email: 'newguy@example.com', first_name: 'Pat', last_name: 'Example', moniker: null, display_name: 'Pat Example', is_admin: false }],
   player_names: [
     { player_id: ids.kevin, first_name: 'Kevin', last_name: 'Sample', moniker: 'Kevin' },
@@ -25,6 +25,7 @@ const db: Record<string, Row[]> = {
     { id: ids.dave, display_name: 'Sam', is_admin: false, disqualified: false, paid: false },
     { id: ids.rachelle, display_name: 'Robin', is_admin: false, disqualified: false, paid: true },
     { id: ids.mike, display_name: 'Mike', is_admin: false, disqualified: false, paid: true },
+    { id: ids.buster, display_name: 'Buster', is_admin: false, disqualified: false, paid: true, is_bot: true, bot_kind: 'buster' },
   ] satisfies Player[],
   rounds: [
     { id: 1, name: 'Wild Card Round', sort_order: 1, min_bet: 10, missed_penalty: 25, disqualify_on_miss: false },
@@ -72,6 +73,7 @@ function settle(gameId: number) {
     b.net = b.result === 'win' ? b.amount : b.result === 'loss' ? -b.amount : 0
   }
 }
+const busterOn = () => db.pool_settings[0].buster_on
 const isAdmin = () => db.players.find((p) => p.id === me)?.is_admin
 const gameOpen = (gm: Row) => gm.status === 'open' && Date.now() < new Date(gm.kickoff).getTime()
 const settled = (pid: string) => 200 + db.bets.filter((b) => b.player_id === pid && b.result !== 'pending').reduce((s, b) => s + b.net, 0)
@@ -80,7 +82,9 @@ const pending = (pid: string) => db.bets.filter((b) => b.player_id === pid && b.
 
 /** What the signed-in demo user is allowed to see, mirroring the database's security rules. */
 function visible(table: string): Row[] {
-  const rows = db[table]
+  // Buster is hidden while his challenge is switched off.
+  const gone = (r: Row) => !busterOn() && (table === 'players' ? r.id : r.player_id) === ids.buster
+  const rows = (db[table] ?? []).filter((r) => !gone(r))
   if (isAdmin()) return rows
   if (table === 'invites') return []
   if (table === 'player_names') return rows.filter((n) => n.player_id === me)
@@ -168,7 +172,7 @@ const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
     return { data: null, error: null }
   },
   get_standings: () => {
-    const rows = db.players.map((p) => {
+    const rows = visible('players').map((p) => {
       const mine = db.bets.filter((b) => b.player_id === p.id)
       const c = (r: string) => mine.filter((b) => b.result === r).length
       return { player_id: p.id, display_name: p.display_name, disqualified: p.disqualified, bankroll: settled(p.id), pending: pending(p.id),
@@ -179,7 +183,7 @@ const rpcs: Record<string, (a: Row) => { data: unknown; error: unknown }> = {
   },
   get_payouts: () => ({ error: null, data: !payouts.split && !isAdmin() ? null : {
     split: payouts.split, fee: 40, paid: payouts.locked_paid ?? paidCount(), pot: payouts.locked_pot ?? paidCount() * 40, locked: payouts.locked_pot !== null, over: poolOver(),
-    raffle_winner: payouts.raffle_winner, raffle_at: payouts.raffle_at, raffle_by_hand: payouts.raffle_by_hand, ...(isAdmin() ? { sent: payouts.sent } : {}) } }),
+    buster_on: busterOn(), raffle_winner: payouts.raffle_winner, raffle_at: payouts.raffle_at, raffle_by_hand: payouts.raffle_by_hand, ...(isAdmin() ? { sent: payouts.sent } : {}) } }),
   set_payouts(a) { payouts.split = { first: a.p_first, second: a.p_second, third: a.p_third, fourth: a.p_fourth, raffle: a.p_raffle }; return { data: null, error: null } },
   lock_payouts(a) { Object.assign(payouts, a.p_on ? { locked_pot: paidCount() * 40, locked_paid: paidCount() } : { locked_pot: null, locked_paid: null }); return { data: null, error: null } },
   draw_raffle(a) {

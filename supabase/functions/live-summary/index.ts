@@ -21,13 +21,14 @@ async function chetConf(admin: ReturnType<typeof createClient>): Promise<ChetCon
     admin.from('pool_settings').select('*').limit(1),
     admin.from('players').select('*'),
   ])
-  const set = (s?.[0] ?? {}) as { chet_on?: boolean; chet_heat?: string }
+  const set = (s?.[0] ?? {}) as { chet_on?: boolean; chet_heat?: string; buster_on?: boolean }
   const heat: Heat = (['mild', 'savage', 'nofilter'] as string[]).includes(set.chet_heat ?? '') ? set.chet_heat as Heat : 'salty'
   const caps: Record<string, string> = {}
   for (const x of (p ?? []) as { display_name: string; chet_heat?: string | null }[]) {
     if ((x.chet_heat === 'mild' || x.chet_heat === 'salty' || x.chet_heat === 'savage') && HEATS.indexOf(x.chet_heat) < HEATS.indexOf(heat)) caps[x.display_name] = x.chet_heat
   }
-  const buster = ((p ?? []) as { id: string; bot_kind?: string | null }[]).find((x) => x.bot_kind === 'buster')?.id ?? null
+  // Null while the Buster challenge is switched off: then nothing here mentions him or the raffle.
+  const buster = set.buster_on === false ? null : ((p ?? []) as { id: string; bot_kind?: string | null }[]).find((x) => x.bot_kind === 'buster')?.id ?? null
   return { on: set.chet_on !== false, heat, caps, buster }
 }
 

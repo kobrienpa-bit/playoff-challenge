@@ -563,6 +563,32 @@ function MsgSheet({ m, me, author, onClose, onReact, onReply, onChanged }: {
 const CHET_LEVELS: [ChatSettings['chet'], string][] = [['off', 'Off'], ['called', 'Only when called'], ['sometimes', 'Sometimes'], ['chatty', 'Chatty']]
 const BUSTER_LEVELS: [ChatSettings['buster'], string][] = [['off', 'Off'], ['called', 'Only when called'], ['sometimes', 'Sometimes']]
 
+/** The Buster challenge on or off. Off hides him everywhere and drops the raffle; the database does the hiding. */
+function BusterSwitch({ version, act }: { version: number; act: (fn: () => PromiseLike<{ error: unknown }>, okText?: string) => Promise<boolean> }) {
+  const [on, setOn] = useState<boolean | null>(null)
+  useEffect(() => {
+    supabase.from('pool_settings').select('*').limit(1).then(({ data }) => { if (data?.[0]) setOn((data[0] as { buster_on?: boolean }).buster_on !== false) })
+  }, [version])
+  if (on === null) return null
+  return (
+    <>
+      <h3 className="tt-h3">Buster challenge</h3>
+      <label className="check">
+        <input type="checkbox" checked={on} onChange={async (e) => {
+          const v = e.target.checked
+          if (!v && !(await ask({
+            title: 'Turn off the Buster challenge?',
+            body: "Buster disappears from the leaderboard and Table Talk, and stops betting. There's no Beat Buster raffle, so its share of the pot goes to the paid places. You can turn it back on until the pool is over.",
+            confirmLabel: 'Turn it off', cancelLabel: 'Keep Buster',
+          }))) return
+          if (await act(() => supabase.from('pool_settings').update({ buster_on: v }).eq('id', true), v ? 'The Buster challenge is on.' : 'The Buster challenge is off. Players no longer see Buster or the raffle.')) setOn(v)
+        }} />{' '}Buster challenge is on
+      </label>
+      <p className="muted small">Off: nobody sees Buster, his bets or the raffle, and Chet stops talking about him. The raffle's share of the pot goes to the paid places. Buster keeps his bankroll and makes no bets while he's off.</p>
+    </>
+  )
+}
+
 export function TableTalkAdmin({ players, version, act }: {
   players: Player[]; version: number; act: (fn: () => PromiseLike<{ error: unknown }>, okText?: string) => Promise<boolean>
 }) {
@@ -621,6 +647,7 @@ export function TableTalkAdmin({ players, version, act }: {
         {!s.chetOn && ' Chet is switched off in the Chet the cashier card, so he stays quiet in the chat too.'} He uses the heat dial and the Chet column in the Players table.
       </p>
 
+      <BusterSwitch version={version} act={act} />
       {players.some((p) => p.bot_kind === 'buster') && (
         <>
           <h3 className="tt-h3">Buster in the chat</h3>
