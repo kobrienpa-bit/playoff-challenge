@@ -50,11 +50,11 @@ select pg_temp.eq('the post', (select string_agg(body, '|') from chat_messages),
 select final_tick(); select pg_temp.age(); select final_tick();
 select pg_temp.eq('says it once', pg_temp.st(), 'winners skip, winners done');
 -- the phone alert
-insert into push_subscriptions (player_id, endpoint, p256dh, auth) values (pg_temp.id('Pat'), 'e1', 'x', 'y'), (pg_temp.id('Buster'), 'e2', 'x', 'y');
+insert into push_subscriptions (player_id, endpoint, p256dh, auth) values (pg_temp.id('Pat'), 'https://fcm.googleapis.com/e1', 'x', 'y'), (pg_temp.id('Buster'), 'https://fcm.googleapis.com/e2', 'x', 'y');
 update push_events set sent_at = now() where kind <> 'final';
 select set_config('request.jwt.claim.role', 'service_role', false);
 select pg_temp.eq('alert', (select string_agg(endpoint || '|' || (payload->>'title') || '|' || (payload->>'body') || '|' || (payload->>'url'), ';') from push_claim()),
-  'e1|The pool is over: Kev wins|1st Kev (wins $90), 2nd Sam (wins $55), 3rd Al (wins $27.50), 3rd Pat (wins $27.50). You finished tied for 3rd with $200.|/#/chat');
+  'https://fcm.googleapis.com/e1|The pool is over: Kev wins|1st Kev (wins $90), 2nd Sam (wins $55), 3rd Al (wins $27.50), 3rd Pat (wins $27.50). You finished tied for 3rd with $200.|/#/chat');
 select set_config('request.jwt.claim.role', '', false);
 -- winners change after the post; Sam now beats Buster ($1,000); Chet never answers
 insert into adjustments (player_id, amount, reason) values (pg_temp.id('Sam'), 500, 'fix'), (pg_temp.id('Kev'), 100, 'fix');

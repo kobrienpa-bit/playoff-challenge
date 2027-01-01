@@ -6,7 +6,7 @@ begin if got is distinct from want then raise notice 'FAIL %: got % want %', lab
 create or replace function pg_temp.bets(g int) returns text language sql as $$
   select string_agg(p.display_name || ' ' || b.pick || ' ' || b.line || ' ' || b.result, ', ' order by b.id) from bets b join players p on p.id = b.player_id where b.game_id = g $$;
 -- Table Talk columns the stand-in table lacks.
-alter table chat_messages add player_id uuid, add kind text default 'player', add body text, add calls_chet boolean default true,
+alter table chat_messages add player_id uuid, add kind text default 'player', add body text, add calls_chet boolean default true, add calls_buster boolean default false,
   add deleted_at timestamptz, add chet_state text default 'working', add created_at timestamptz default now();
 -- So are the bots' tables.
 alter table players add if not exists is_bot boolean;
@@ -14,7 +14,7 @@ create table if not exists bot_bet_log (id bigserial, player_id uuid, game_id in
 insert into invites (email, display_name, is_admin) values ('k@x.com', 'Kev', true), ('t@x.com', 'Tye', true), ('p@x.com', 'Pat', false), ('s@x.com', 'Sam', false);
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'k@x.com'), ('00000000-0000-0000-0000-00000000000b', 't@x.com'),
   ('00000000-0000-0000-0000-00000000000c', 'p@x.com'), ('00000000-0000-0000-0000-00000000000d', 's@x.com');
-insert into push_subscriptions (player_id, endpoint, p256dh, auth) select id, 'https://push/' || display_name, 'k', 'a' from players;
+insert into push_subscriptions (player_id, endpoint, p256dh, auth) select id, 'https://fcm.googleapis.com/' || display_name, 'k', 'a' from players;
 insert into games (id, round_id, away_team, home_team, kickoff, spread, total, status) values
   (1, 1, 'Bengals', 'Colts', now() + interval '1 day', 7, 53.5, 'open'),
   (2, 1, 'Commanders', 'Vikings', now() + interval '1 day', -7, 42.5, 'open'),
